@@ -2,22 +2,29 @@
 
 The website for Nouron AI: impact evaluation, market research and AI-powered products.
 
-It is a one-page static site (plain HTML, CSS and JavaScript), with no server or database.
+It is a small static site (plain HTML, CSS and JavaScript) with four pages (Home, Services,
+About and My work) and no server or database.
 It is hosted on Cloudflare Pages, and the contact form sends messages through
 [Web3Forms](https://web3forms.com) to nouron1729.ai@gmail.com.
 
 ## Project layout
 
 ```
-src/                    The site itself, copied to dist/ by the build
-  index.html            The page (layout carried over from the approved mockup)
+src/                    The site itself; the build turns it into dist/
+  index.html            Home page            → /
+  services.html         Services page        → /services
+  about.html            About page           → /about
+  work.html             My work page         → /work
+  404.html              Page-not-found page
+  partials/             Shared pieces included into every page:
+                        head.html, header.html (navigation), contact.html, footer.html
   css/styles.css        Shared styles and the self-hosted Inter font
   js/main.js            Entry point that wires up the page
   js/lib/               Small, tested modules: menu, form validation, form sending
   _headers              Security and caching headers for Cloudflare Pages
   favicon.svg           Neuron logo
-scripts/build.mjs       Copies src/ to dist/ and injects the form key
-scripts/serve.mjs       Local server that applies _headers like Cloudflare does
+scripts/build.mjs       Expands partials, marks the current page, injects the form key
+scripts/serve.mjs       Local server that behaves like Cloudflare Pages (headers, /about → about.html)
 tests/unit/             Vitest unit tests
 tests/e2e/              Playwright smoke and accessibility tests
 ```
@@ -57,13 +64,16 @@ pull requests for dependency updates.
 
 ## Editing content
 
-All text is in `src/index.html`. Open it, change the words, and open a pull request.
+Each page's text is in its own file in `src/` (for example `src/about.html`). Text that
+appears on every page (navigation, contact section, footer) is in `src/partials/`, so you
+change it once. Lines like `<!-- @include header.html -->` mark where a shared piece goes.
+Change the words and open a pull request.
 Cloudflare posts a preview link on the pull request so you can check the change before
 it goes live; merging into `main` publishes it.
 
 Still to fill in on the page:
 
-- The founder photo (the grey "Founder photo" box in the About section).
+- The founder photo (the grey "Founder photo" box on the About page).
 - Links for LinkedIn, GitHub and Google Scholar in the footer.
 - Pages for "Privacy policy" and "Terms of use" in the footer.
 

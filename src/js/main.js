@@ -1,5 +1,5 @@
 /**
- * Entry point: finds the page's interactive parts and wires them up.
+ * Entry point shared by every page: finds the interactive parts and wires them up.
  * Loaded as an ES module, so it runs after the HTML has been parsed.
  */
 
@@ -21,10 +21,13 @@ function byId(id) {
 
 createMenu(byId('svcBtn'), byId('svcMenu'));
 
-initContactForm({
-  form: byId('contactForm'),
-  formWrap: byId('formWrap'),
-  sentWrap: byId('sentWrap'),
-  status: byId('formStatus'),
-  resetButton: byId('resetBtn'),
-});
+// Every page has the contact section except the "page not found" page.
+if (document.getElementById('contactForm')) {
+  initContactForm({
+    form: byId('contactForm'),
+    formWrap: byId('formWrap'),
+    sentWrap: byId('sentWrap'),
+    status: byId('formStatus'),
+    resetButton: byId('resetBtn'),
+  });
+}

@@ -126,3 +126,21 @@ button[aria-busy='true'] {
   opacity: 0.7;
   cursor: progress;
 }
+
+/* Current page in the main navigation. */
+.nav a[aria-current='page'] {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/* Service cards on the home page. */
+.card-link {
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.card-link:hover {
+  border-color: #b5e4d8 !important;
+  box-shadow: 0 12px 32px rgba(22, 32, 63, 0.08);
+}

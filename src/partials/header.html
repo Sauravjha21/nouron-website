@@ -1,0 +1,32 @@
+<!-- Site header and main navigation. The build marks the current page with aria-current. -->
+<header class="nav" style="position: relative; z-index: 5; max-width: 1240px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<a href="/" aria-label="Nouron AI home" style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 21px; color: #FFFFFF; padding: 6px 0">
+<svg width="38" height="38" viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M30 22 V6 M30 13 L23 7 M30 13 L37 7"></path><path d="M23 28 L8 22 M14 24 L10 16"></path><path d="M37 28 L52 22 M46 24 L50 16"></path><path d="M30 38 V52"></path></g><circle cx="30" cy="30" r="8.5" fill="#B5E4D8" stroke="#FFFFFF" stroke-width="2.6"></circle><circle cx="30" cy="53" r="4" fill="#E8A86A"></circle></svg>
+Nouron AI</a>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 16px">
+<div style="position: relative">
+<button type="button" id="svcBtn" data-nav="services" aria-expanded="false" aria-controls="svcMenu" style="background: rgba(255,255,255,0.08); border: 0; padding: 10px 16px; color: #FFFFFF; cursor: pointer; display: flex; align-items: center; gap: 6px">Services<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"></path></svg></button>
+<div id="svcMenu" hidden>
+<div class="drop" style="position: absolute; top: 52px; left: 0; z-index: 10; width: 520px; max-width: 86vw; background: #FFFFFF; border-radius: 14px; box-shadow: 0 24px 60px rgba(10,14,40,0.25); padding: 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0 0 4px; font-size: 13px; font-weight: 600; color: #6B7385">Services</p>
+<a href="/services" style="color: #16203F; font-weight: 600">All services</a>
+<a href="/services#impact-evaluation">Impact evaluation</a>
+<a href="/services#market-research">Market research</a>
+<a href="/services#ai-powered-products">AI-powered products</a>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<p style="margin: 0 0 4px; font-size: 13px; font-weight: 600; color: #6B7385">Popular</p>
+<a href="/services#impact-evaluation">Evaluation design</a>
+<a href="/services#impact-evaluation">Surveys &amp; fieldwork</a>
+<a href="/services#market-research">Marketing mix modeling</a>
+<a href="/services#ai-powered-products">AI fairness &amp; compliance audits</a>
+</div>
+</div>
+</div>
+</div>
+<a href="/about" data-nav="about" style="padding: 10px 16px">About</a>
+<a href="/work" data-nav="work" style="padding: 10px 16px">My work</a>
+<a href="#contact" style="margin-left: 12px; padding: 10px 22px; border: 1px solid #8C6A55; border-radius: 999px; color: #E8A86A; font-weight: 600; background: rgba(232,168,106,0.08)">Contact me ›</a>
+</nav>
+</header>
