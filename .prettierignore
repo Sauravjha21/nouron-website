@@ -1,0 +1,7 @@
+dist/
+coverage/
+playwright-report/
+test-results/
+package-lock.json
+# The page markup is kept as close to the approved mockup as possible.
+src/index.html

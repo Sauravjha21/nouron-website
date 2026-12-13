@@ -1,0 +1,119 @@
+/**
+ * Minimal static server for local development and end-to-end tests.
+ *
+ * It serves `dist/` and applies the rules in `dist/_headers`, so the security
+ * headers (including the Content Security Policy) are exercised locally the
+ * same way Cloudflare Pages applies them in production.
+ *
+ * Usage: node scripts/serve.mjs [port]   (default port 4173)
+ */
+
+import { createServer } from 'node:http';
+import { readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
+
+/** Content types for the file extensions this site uses. */
+export const MIME_TYPES = Object.freeze({
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+});
+
+/**
+ * @typedef {object} HeaderRule
+ * @property {string} pattern - URL pattern, such as `/*` or `/fonts/*`.
+ * @property {[string, string][]} headers - Header name/value pairs.
+ */
+
+/**
+ * Parses a Cloudflare Pages `_headers` file (the subset this site uses:
+ * exact paths and trailing `*` wildcards).
+ *
+ * @param {string} text - File contents.
+ * @returns {HeaderRule[]} The rules in file order.
+ */
+export function parseHeadersFile(text) {
+  /** @type {HeaderRule[]} */
+  const rules = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim() || line.trim().startsWith('#')) continue;
+    if (!/^\s/.test(line)) {
+      rules.push({ pattern: line.trim(), headers: [] });
+    } else if (rules.length > 0) {
+      const index = line.indexOf(':');
+      if (index > 0) {
+        rules.at(-1)?.headers.push([line.slice(0, index).trim(), line.slice(index + 1).trim()]);
+      }
+    }
+  }
+  return rules;
+}
+
+/**
+ * Collects the headers that apply to a URL path.
+ *
+ * @param {HeaderRule[]} rules - Parsed `_headers` rules.
+ * @param {string} urlPath - Request path, such as `/fonts/inter.woff2`.
+ * @returns {Record<string, string>} Headers to send.
+ */
+export function headersFor(rules, urlPath) {
+  /** @type {Record<string, string>} */
+  const result = {};
+  for (const rule of rules) {
+    const matches = rule.pattern.endsWith('*')
+      ? urlPath.startsWith(rule.pattern.slice(0, -1))
+      : urlPath === rule.pattern;
+    if (matches) for (const [name, value] of rule.headers) result[name] = value;
+  }
+  return result;
+}
+
+/**
+ * Starts the server.
+ *
+ * @param {number} port - Port to listen on (0 picks a free one).
+ * @param {string} [root] - Folder to serve; defaults to `dist/`.
+ * @returns {Promise<import('node:http').Server>} The running server.
+ */
+export async function start(port, root = ROOT) {
+  const rules = parseHeadersFile(await readFile(path.join(root, '_headers'), 'utf8').catch(() => ''));
+
+  const server = createServer(async (req, res) => {
+    const urlPath = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
+    let filePath = path.join(root, urlPath);
+    // Never serve files outside dist/, nor the _headers file itself.
+    const inside = filePath === root || filePath.startsWith(root + path.sep);
+    if (!inside || path.basename(filePath) === '_headers') {
+      res.writeHead(404).end('Not found');
+      return;
+    }
+    try {
+      if ((await stat(filePath)).isDirectory()) filePath = path.join(filePath, 'index.html');
+      const body = await readFile(filePath);
+      const type = MIME_TYPES[/** @type {keyof MIME_TYPES} */ (path.extname(filePath))];
+      res.writeHead(200, {
+        ...headersFor(rules, urlPath),
+        'Content-Type': type ?? 'application/octet-stream',
+      });
+      res.end(body);
+    } catch {
+      res.writeHead(404, headersFor(rules, urlPath)).end('Not found');
+    }
+  });
+
+  await new Promise((resolve) => server.listen(port, resolve));
+  return server;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const port = Number(process.argv[2] ?? process.env.PORT ?? 4173);
+  start(port).then(() => console.log(`Serving dist/ at http://localhost:${port}`));
+}
