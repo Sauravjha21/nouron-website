@@ -22,21 +22,23 @@ test.afterEach(async ({ page }) => {
 });
 
 const PAGES = [
-  { path: '/', title: /Research, Data/, h1: 'Better insights. Smarter solutions.' },
-  { path: '/services', title: /^Services/, h1: 'What I can help you with' },
-  { path: '/about', title: /^About/, h1: 'Hi, I’m Saurav' },
-  { path: '/work', title: /^My work/, h1: 'Selected projects' },
+  { path: '/', title: /Research, Data/, h1: 'Better insights. Smarter solutions.', form: false },
+  { path: '/services', title: /^Services/, h1: 'What I can help you with', form: true },
+  { path: '/about', title: /^About/, h1: 'Hi, I’m Saurav', form: false },
+  { path: '/work', title: /^My work/, h1: 'Selected projects', form: false },
 ];
 
-for (const { path, title, h1 } of PAGES) {
-  test(`${path} renders with shared header, contact form and footer`, async ({ page }) => {
+for (const { path, title, h1, form } of PAGES) {
+  test(`${path} renders with the shared header and footer`, async ({ page }) => {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle(title);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toContainText(h1);
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
-    await expect(page.locator('#contactForm')).toBeVisible();
+    // The contact form is only on the Services page.
+    await expect(page.locator('#contactForm')).toHaveCount(form ? 1 : 0);
+    await expect(page.locator('footer')).toContainText('India & Europe');
     await expect(page.locator('footer')).toBeVisible();
   });
 
@@ -78,6 +80,21 @@ test('navigation moves between pages and marks the current one', async ({ page }
   await expect(page).toHaveURL(/\/$/);
 });
 
+test('contact links on every page lead to the form on the Services page', async ({ page }) => {
+  await page.goto('/about');
+  await page.getByRole('link', { name: /Contact me/ }).click();
+  await expect(page).toHaveURL(/\/services#contact$/);
+  await expect(page.locator('#contactForm')).toBeInViewport();
+});
+
+test('My work lists the three service areas', async ({ page }) => {
+  await page.goto('/work');
+  for (const area of ['Impact evaluation', 'Market research', 'AI-powered digital solutions']) {
+    await expect(page.locator('#work span').filter({ hasText: new RegExp(`^${area}$`) })).toBeVisible();
+  }
+  await expect(page.getByText('Digital governance', { exact: true })).toHaveCount(0);
+});
+
 test('unknown addresses show the not-found page', async ({ page }) => {
   const response = await page.goto('/no-such-page');
   expect(response?.status()).toBe(404);
@@ -115,14 +132,14 @@ test('services menu opens, closes on Escape and on link use', async ({ page }) =
 
 test.describe('contact form', () => {
   test('flags missing fields', async ({ page }) => {
-    await page.goto('/about#contact');
+    await page.goto('/services#contact');
     await page.getByRole('button', { name: /Send message/ }).click();
     await expect(page.locator('#formStatus')).toContainText('Please enter your name.');
     await expect(page.getByLabel('Name')).toHaveAttribute('aria-invalid', 'true');
   });
 
   test('explains when no form key is configured', async ({ page }) => {
-    await page.goto('/about#contact');
+    await page.goto('/services#contact');
     await page.getByLabel('Name').fill('Ada');
     await page.getByLabel('Email').fill('ada@example.org');
     await page.getByLabel('Message').fill('Hello');
@@ -137,7 +154,7 @@ test.describe('contact form', () => {
       sent = route.request().postDataJSON();
       await route.fulfill({ json: { success: true }, headers: { 'Access-Control-Allow-Origin': '*' } });
     });
-    await page.goto('/about#contact');
+    await page.goto('/services#contact');
     // Simulate a build that injected a real key.
     await page.locator('input[name="access_key"]').evaluate((el, key) => (el.value = key), KEY);
     await page.getByLabel('Name').fill('Ada');

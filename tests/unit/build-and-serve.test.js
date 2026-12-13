@@ -29,7 +29,8 @@ describe('build', () => {
     expect(result.keyInjected).toBe(true);
     for (const page of ['index.html', 'services.html', 'about.html', 'work.html']) {
       const html = await readFile(path.join(distDir, page), 'utf8');
-      expect(html, page).toContain(`value="${KEY}"`);
+      // Only the Services page carries the contact form and its key.
+      expect(html.includes(`value="${KEY}"`), page).toBe(page === 'services.html');
       expect(html, page).not.toContain(KEY_PLACEHOLDER);
       expect(html, page).not.toContain('@include');
       expect(html, page).toContain('id="svcBtn"');
@@ -47,7 +48,7 @@ describe('build', () => {
   it('keeps the placeholder without a key', async () => {
     const distDir = path.join(tmp, 'no-key');
     expect((await build({}, { distDir })).keyInjected).toBe(false);
-    expect(await readFile(path.join(distDir, 'index.html'), 'utf8')).toContain(KEY_PLACEHOLDER);
+    expect(await readFile(path.join(distDir, 'services.html'), 'utf8')).toContain(KEY_PLACEHOLDER);
   });
 
   it('writes a sitemap and links it from robots.txt when SITE_URL is set', async () => {

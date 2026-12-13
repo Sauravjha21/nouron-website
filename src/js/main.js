@@ -21,7 +21,7 @@ function byId(id) {
 
 createMenu(byId('svcBtn'), byId('svcMenu'));
 
-// Every page has the contact section except the "page not found" page.
+// Only the Services page has the contact form.
 if (document.getElementById('contactForm')) {
   initContactForm({
     form: byId('contactForm'),

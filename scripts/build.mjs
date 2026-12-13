@@ -28,15 +28,17 @@ export const KEY_PLACEHOLDER = '__WEB3FORMS_ACCESS_KEY__';
  * @property {string} file - Source file in `src/`, also the output name in `dist/`.
  * @property {string} urlPath - Public address of the page (Cloudflare drops `.html`).
  * @property {string | null} nav - `data-nav` value of the menu item for this page.
+ * @property {boolean} form - Whether the page has the contact form (and so needs the key).
  */
 
 /** @type {readonly PageSpec[]} */
 export const PAGES = Object.freeze([
-  { file: 'index.html', urlPath: '/', nav: null },
-  { file: 'services.html', urlPath: '/services', nav: 'services' },
-  { file: 'about.html', urlPath: '/about', nav: 'about' },
-  { file: 'work.html', urlPath: '/work', nav: 'work' },
-  { file: '404.html', urlPath: null, nav: null },
+  { file: 'index.html', urlPath: '/', nav: null, form: false },
+  // The contact form lives on the Services page only.
+  { file: 'services.html', urlPath: '/services', nav: 'services', form: true },
+  { file: 'about.html', urlPath: '/about', nav: 'about', form: false },
+  { file: 'work.html', urlPath: '/work', nav: 'work', form: false },
+  { file: '404.html', urlPath: null, nav: null, form: false },
 ]);
 
 /** Matches `<!-- @include header.html -->`, capturing the file name. */
@@ -168,7 +170,7 @@ export async function build(env = process.env, { srcDir = SRC_DIR, distDir = DIS
     const source = await readFile(path.join(srcDir, page.file), 'utf8');
     let html = await resolveIncludes(source, loadPartial);
     html = markCurrentNav(html, page.nav);
-    html = injectAccessKey(html, key, { required: page.urlPath !== null });
+    html = injectAccessKey(html, key, { required: page.form });
     await writeFile(path.join(distDir, page.file), html);
   }
 
