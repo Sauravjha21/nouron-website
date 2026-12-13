@@ -77,6 +77,28 @@ export function headersFor(rules, urlPath) {
 }
 
 /**
+ * Finds the file for a request path the way Cloudflare Pages does:
+ * a folder serves its `index.html`, and `/about` serves `about.html`.
+ *
+ * @param {string} filePath - Path on disk built from the URL.
+ * @returns {Promise<string>} The file to send.
+ * @throws {Error} If no file matches.
+ */
+export async function resolveFile(filePath) {
+  const info = await stat(filePath).catch(() => null);
+  if (info?.isFile()) return filePath;
+  if (info?.isDirectory()) {
+    const index = path.join(filePath, 'index.html');
+    if ((await stat(index).catch(() => null))?.isFile()) return index;
+  }
+  if (!path.extname(filePath)) {
+    const html = `${filePath.replace(/[\\/]+$/, '')}.html`;
+    if ((await stat(html).catch(() => null))?.isFile()) return html;
+  }
+  throw new Error(`No file for ${filePath}`);
+}
+
+/**
  * Starts the server.
  *
  * @param {number} port - Port to listen on (0 picks a free one).
@@ -96,7 +118,7 @@ export async function start(port, root = ROOT) {
       return;
     }
     try {
-      if ((await stat(filePath)).isDirectory()) filePath = path.join(filePath, 'index.html');
+      filePath = await resolveFile(filePath);
       const body = await readFile(filePath);
       const type = MIME_TYPES[/** @type {keyof MIME_TYPES} */ (path.extname(filePath))];
       res.writeHead(200, {
@@ -105,7 +127,10 @@ export async function start(port, root = ROOT) {
       });
       res.end(body);
     } catch {
-      res.writeHead(404, headersFor(rules, urlPath)).end('Not found');
+      const notFound = await readFile(path.join(root, '404.html')).catch(() => 'Not found');
+      res
+        .writeHead(404, { ...headersFor(rules, urlPath), 'Content-Type': MIME_TYPES['.html'] })
+        .end(notFound);
     }
   });
 

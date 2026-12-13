@@ -23,13 +23,24 @@ afterAll(async () => {
 });
 
 describe('build', () => {
-  it('copies the site and injects the key', async () => {
+  it('builds every page with shared partials and the key', async () => {
     const distDir = path.join(tmp, 'with-key');
     const result = await build({ WEB3FORMS_ACCESS_KEY: KEY }, { distDir });
     expect(result.keyInjected).toBe(true);
-    const html = await readFile(path.join(distDir, 'index.html'), 'utf8');
-    expect(html).toContain(`value="${KEY}"`);
-    expect(html).not.toContain(KEY_PLACEHOLDER);
+    for (const page of ['index.html', 'services.html', 'about.html', 'work.html']) {
+      const html = await readFile(path.join(distDir, page), 'utf8');
+      // Only the Services page carries the contact form and its key.
+      expect(html.includes(`value="${KEY}"`), page).toBe(page === 'services.html');
+      expect(html, page).not.toContain(KEY_PLACEHOLDER);
+      expect(html, page).not.toContain('@include');
+      expect(html, page).toContain('id="svcBtn"');
+      expect(html, page).toContain('<footer');
+    }
+    expect(await readFile(path.join(distDir, 'about.html'), 'utf8')).toContain(
+      'data-nav="about" aria-current="page"',
+    );
+    expect(await readFile(path.join(distDir, '404.html'), 'utf8')).not.toContain('@include');
+    await expect(access(path.join(distDir, 'partials'))).rejects.toThrow();
     await expect(access(path.join(distDir, '_headers'))).resolves.toBeUndefined();
     await expect(access(path.join(distDir, 'sitemap.xml'))).rejects.toThrow();
   });
@@ -37,13 +48,16 @@ describe('build', () => {
   it('keeps the placeholder without a key', async () => {
     const distDir = path.join(tmp, 'no-key');
     expect((await build({}, { distDir })).keyInjected).toBe(false);
-    expect(await readFile(path.join(distDir, 'index.html'), 'utf8')).toContain(KEY_PLACEHOLDER);
+    expect(await readFile(path.join(distDir, 'services.html'), 'utf8')).toContain(KEY_PLACEHOLDER);
   });
 
   it('writes a sitemap and links it from robots.txt when SITE_URL is set', async () => {
     const distDir = path.join(tmp, 'sitemap');
     await build({ SITE_URL: 'https://nouron.ai' }, { distDir });
-    expect(await readFile(path.join(distDir, 'sitemap.xml'), 'utf8')).toContain('https://nouron.ai/');
+    const sitemap = await readFile(path.join(distDir, 'sitemap.xml'), 'utf8');
+    for (const loc of ['/', '/services', '/about', '/work'])
+      expect(sitemap).toContain(`<loc>https://nouron.ai${loc}</loc>`);
+    expect(sitemap).not.toContain('404');
     expect(await readFile(path.join(distDir, 'robots.txt'), 'utf8')).toContain(
       'Sitemap: https://nouron.ai/sitemap.xml',
     );
@@ -87,7 +101,15 @@ describe('local server', () => {
     expect((await fetch(`${base}/_headers`)).status).toBe(404);
   });
 
-  it('returns 404 for missing files', async () => {
-    expect((await fetch(`${base}/nope.html`)).status).toBe(404);
+  it('serves pages without the .html extension, like Cloudflare Pages', async () => {
+    const res = await fetch(`${base}/about`);
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain('<title>About · Nouron AI</title>');
+  });
+
+  it('returns the 404 page for missing files', async () => {
+    const res = await fetch(`${base}/nope`);
+    expect(res.status).toBe(404);
+    expect(await res.text()).toContain('Page not found');
   });
 });

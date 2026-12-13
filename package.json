@@ -11,13 +11,14 @@
     "build": "node scripts/build.mjs",
     "dev": "npm run build && node scripts/serve.mjs",
     "serve": "node scripts/serve.mjs",
-    "lint": "eslint . && html-validate src/index.html && prettier --check .",
+    "lint": "eslint . && prettier --check . && npm run lint:html",
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
-    "check": "npm run lint && npm run test && npm run build && npm run test:e2e"
+    "check": "npm run lint && npm run test && npm run build && npm run test:e2e",
+    "lint:html": "npm run build && html-validate \"dist/*.html\""
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

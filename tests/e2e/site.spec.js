@@ -21,16 +21,88 @@ test.afterEach(async ({ page }) => {
   expect(page.problems, 'console errors').toEqual([]);
 });
 
-test('home page renders the main sections', async ({ page }) => {
-  const response = await page.goto('/');
-  expect(response?.status()).toBe(200);
-  await expect(page).toHaveTitle(/Nouron AI/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Better insights. Smarter solutions.');
-  for (const id of ['services', 'about', 'work', 'contact']) {
-    await expect(page.locator(`#${id}`)).toBeVisible();
+const PAGES = [
+  { path: '/', title: /Research, Data/, h1: 'Better insights. Smarter solutions.', form: false },
+  { path: '/services', title: /^Services/, h1: 'What I can help you with', form: true },
+  { path: '/about', title: /^About/, h1: 'Hi, I’m Saurav', form: false },
+  { path: '/work', title: /^My work/, h1: 'Selected projects', form: false },
+];
+
+for (const { path, title, h1, form } of PAGES) {
+  test(`${path} renders with the shared header and footer`, async ({ page }) => {
+    const response = await page.goto(path);
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveTitle(title);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(h1);
+    await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
+    // The contact form is only on the Services page.
+    await expect(page.locator('#contactForm')).toHaveCount(form ? 1 : 0);
+    await expect(page.locator('footer')).toContainText('India & Europe');
+    await expect(page.locator('footer')).toBeVisible();
+  });
+
+  test(`${path} has no detectable accessibility violations`, async ({ page }) => {
+    await page.goto(path);
+    const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+    expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
+  });
+}
+
+test('home page keeps the hero compact and links to the other pages', async ({ page }) => {
+  await page.goto('/');
+  const h1 = page.getByRole('heading', { level: 1 });
+  const fontSize = await h1.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  expect(fontSize).toBeLessThanOrEqual(64);
+  // On desktop the hero should fit on the first screen, leaving room below it.
+  if (!test.info().project.name.includes('mobile')) {
+    const heroHeight = await page.locator('#top').evaluate((el) => el.getBoundingClientRect().height);
+    expect(heroHeight).toBeLessThan(720);
   }
-  await expect(page.getByRole('heading', { name: 'What I can help you with' })).toBeVisible();
+  await page
+    .getByRole('link', { name: /Learn more/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/services#impact-evaluation$/);
+  await expect(page.locator('#impact-evaluation')).toBeInViewport();
+});
+
+test('navigation moves between pages and marks the current one', async ({ page }) => {
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await nav.getByRole('link', { name: 'About' }).click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(nav.getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: 'My work' }).click();
+  await expect(page).toHaveURL(/\/work$/);
   await expect(page.locator('#work article')).toHaveCount(6);
+  await page.getByRole('link', { name: 'Nouron AI home' }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test('contact links on every page lead to the form on the Services page', async ({ page }) => {
+  await page.goto('/about');
+  await page.getByRole('link', { name: /Contact me/ }).click();
+  await expect(page).toHaveURL(/\/services#contact$/);
+  await expect(page.locator('#contactForm')).toBeInViewport();
+});
+
+test('My work lists the three service areas', async ({ page }) => {
+  await page.goto('/work');
+  for (const area of ['Impact evaluation', 'Market research', 'AI-powered digital solutions']) {
+    await expect(page.locator('#work span').filter({ hasText: new RegExp(`^${area}$`) })).toBeVisible();
+  }
+  await expect(page.getByText('Digital governance', { exact: true })).toHaveCount(0);
+});
+
+test('unknown addresses show the not-found page', async ({ page }) => {
+  const response = await page.goto('/no-such-page');
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('doesn’t exist');
+  // The browser logs the expected 404 for the page itself; nothing else may fail.
+  page.problems.splice(0, page.problems.length, ...page.problems.filter((p) => !p.includes('status of 404')));
+  await page.getByRole('link', { name: /Go to the home page/ }).click();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test('self-hosted font and favicon load', async ({ page, request }) => {
@@ -54,20 +126,20 @@ test('services menu opens, closes on Escape and on link use', async ({ page }) =
   await expect(button).toBeFocused();
   await button.click();
   await menu.getByRole('link', { name: 'Market research' }).click();
-  await expect(menu).toBeHidden();
-  await expect(page).toHaveURL(/#services$/);
+  await expect(page).toHaveURL(/\/services#market-research$/);
+  await expect(page.locator('#svcMenu .drop')).toBeHidden();
 });
 
 test.describe('contact form', () => {
   test('flags missing fields', async ({ page }) => {
-    await page.goto('/#contact');
+    await page.goto('/services#contact');
     await page.getByRole('button', { name: /Send message/ }).click();
     await expect(page.locator('#formStatus')).toContainText('Please enter your name.');
     await expect(page.getByLabel('Name')).toHaveAttribute('aria-invalid', 'true');
   });
 
   test('explains when no form key is configured', async ({ page }) => {
-    await page.goto('/#contact');
+    await page.goto('/services#contact');
     await page.getByLabel('Name').fill('Ada');
     await page.getByLabel('Email').fill('ada@example.org');
     await page.getByLabel('Message').fill('Hello');
@@ -82,7 +154,7 @@ test.describe('contact form', () => {
       sent = route.request().postDataJSON();
       await route.fulfill({ json: { success: true }, headers: { 'Access-Control-Allow-Origin': '*' } });
     });
-    await page.goto('/#contact');
+    await page.goto('/services#contact');
     // Simulate a build that injected a real key.
     await page.locator('input[name="access_key"]').evaluate((el, key) => (el.value = key), KEY);
     await page.getByLabel('Name').fill('Ada');
@@ -103,12 +175,6 @@ test.describe('contact form', () => {
     await page.getByRole('button', { name: 'Send another message' }).click();
     await expect(page.getByLabel('Name')).toBeVisible();
   });
-});
-
-test('has no detectable accessibility violations', async ({ page }) => {
-  await page.goto('/');
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
-  expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length})`)).toEqual([]);
 });
 
 test('has no detectable accessibility violations with the menu open', async ({ page }) => {
