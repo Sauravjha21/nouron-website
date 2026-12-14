@@ -74,7 +74,7 @@ it goes live; merging into `main` publishes it.
 
 Still to fill in on the page:
 
-- Links for LinkedIn, GitHub and Google Scholar in the footer.
+- The LinkedIn link in the footer.
 - Pages for "Privacy policy" and "Terms of use" in the footer.
 
 ## One-time setup (done by hand)

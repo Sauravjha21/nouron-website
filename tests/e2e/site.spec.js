@@ -39,6 +39,7 @@ for (const { path, title, h1, form } of PAGES) {
     // The contact form is only on the Services page.
     await expect(page.locator('#contactForm')).toHaveCount(form ? 1 : 0);
     await expect(page.locator('footer')).toContainText('India & Europe');
+    await expect(page.locator('footer')).not.toContainText(/GitHub|Google Scholar/);
     await expect(page.locator('footer')).toBeVisible();
   });
 
