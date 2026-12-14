@@ -39,6 +39,7 @@ for (const { path, title, h1, form } of PAGES) {
     // The contact form is only on the Services page.
     await expect(page.locator('#contactForm')).toHaveCount(form ? 1 : 0);
     await expect(page.locator('footer')).toContainText('India & Europe');
+    await expect(page.locator('footer')).not.toContainText(/GitHub|Google Scholar/);
     await expect(page.locator('footer')).toBeVisible();
   });
 
@@ -85,6 +86,13 @@ test('contact links on every page lead to the form on the Services page', async 
   await page.getByRole('link', { name: /Contact me/ }).click();
   await expect(page).toHaveURL(/\/services#contact$/);
   await expect(page.locator('#contactForm')).toBeInViewport();
+});
+
+test('About page shows the founder photo', async ({ page }) => {
+  await page.goto('/about');
+  const photo = page.getByRole('img', { name: /Saurav, founder of Nouron AI/ });
+  await expect(photo).toBeVisible();
+  await expect.poll(() => photo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
 });
 
 test('My work lists the three service areas', async ({ page }) => {

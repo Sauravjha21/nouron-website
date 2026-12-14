@@ -23,6 +23,7 @@ src/                    The site itself; the build turns it into dist/
   js/lib/               Small, tested modules: menu, form validation, form sending
   _headers              Security and caching headers for Cloudflare Pages
   favicon.svg           Neuron logo
+  images/               Photos (saurav.jpg plus a smaller saurav.webp)
 scripts/build.mjs       Expands partials, marks the current page, injects the form key
 scripts/serve.mjs       Local server that behaves like Cloudflare Pages (headers, /about → about.html)
 tests/unit/             Vitest unit tests
@@ -73,8 +74,7 @@ it goes live; merging into `main` publishes it.
 
 Still to fill in on the page:
 
-- The founder photo (the grey "Founder photo" box on the About page).
-- Links for LinkedIn, GitHub and Google Scholar in the footer.
+- The LinkedIn link in the footer.
 - Pages for "Privacy policy" and "Terms of use" in the footer.
 
 ## One-time setup (done by hand)
