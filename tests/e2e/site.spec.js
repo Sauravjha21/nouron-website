@@ -87,6 +87,13 @@ test('contact links on every page lead to the form on the Services page', async 
   await expect(page.locator('#contactForm')).toBeInViewport();
 });
 
+test('About page shows the founder photo', async ({ page }) => {
+  await page.goto('/about');
+  const photo = page.getByRole('img', { name: /Saurav, founder of Nouron AI/ });
+  await expect(photo).toBeVisible();
+  await expect.poll(() => photo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+});
+
 test('My work lists the three service areas', async ({ page }) => {
   await page.goto('/work');
   for (const area of ['Impact evaluation', 'Market research', 'AI-powered digital solutions']) {
