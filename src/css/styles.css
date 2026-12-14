@@ -144,3 +144,13 @@ button[aria-busy='true'] {
   border-color: #b5e4d8 !important;
   box-shadow: 0 12px 32px rgba(22, 32, 63, 0.08);
 }
+
+/* Text for screen readers only. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
