@@ -39,7 +39,8 @@ for (const { path, title, h1, form } of PAGES) {
     // The contact form is only on the Services page.
     await expect(page.locator('#contactForm')).toHaveCount(form ? 1 : 0);
     await expect(page.locator('footer')).toContainText('India & Europe');
-    await expect(page.locator('footer')).not.toContainText(/GitHub|Google Scholar/);
+    await expect(page.locator('footer')).not.toContainText(/GitHub|Google Scholar|Socials/);
+    await expect(page.locator('footer')).not.toContainText('LinkedIn');
     await expect(page.locator('footer')).toBeVisible();
   });
 
@@ -93,6 +94,12 @@ test('About page shows the founder photo', async ({ page }) => {
   const photo = page.getByRole('img', { name: /Saurav, founder of Nouron AI/ });
   await expect(photo).toBeVisible();
   await expect.poll(() => photo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+  // LinkedIn sits just below the photo, with no visible "new tab" text.
+  const linkedin = page.getByRole('link', { name: /LinkedIn/ });
+  await expect(linkedin).toHaveAttribute('href', 'https://www.linkedin.com/in/saurav-jha-5b7420136/');
+  await expect(linkedin).toHaveText('LinkedIn');
+  const [photoBox, linkBox] = await Promise.all([photo.boundingBox(), linkedin.boundingBox()]);
+  expect(linkBox.y).toBeGreaterThan(photoBox.y + photoBox.height);
 });
 
 test('My work lists the three service areas', async ({ page }) => {

@@ -74,7 +74,6 @@ it goes live; merging into `main` publishes it.
 
 Still to fill in on the page:
 
-- The LinkedIn link in the footer.
 - Pages for "Privacy policy" and "Terms of use" in the footer.
 
 ## One-time setup (done by hand)
