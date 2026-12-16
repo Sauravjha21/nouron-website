@@ -3,7 +3,7 @@
 The website for Nouron AI: impact evaluation, data science & engineering, data & AI governance, and AI applications & intelligent systems.
 
 It is a small static site (plain HTML, CSS and JavaScript) with four pages (Home, Services,
-About and My work) and no server or database.
+About us and Our work) and no server or database.
 It is hosted on Cloudflare Pages, and the contact form sends messages through
 [Web3Forms](https://web3forms.com) to nouron1729.ai@gmail.com.
 
@@ -14,7 +14,7 @@ src/                    The site itself; the build turns it into dist/
   index.html            Home page            → /
   services.html         Services page        → /services
   about.html            About page           → /about
-  work.html             My work page         → /work
+  work.html             Our work page        → /work
   404.html              Page-not-found page
   partials/             Shared pieces included into every page:
                         head.html, header.html (navigation), contact.html, footer.html

@@ -25,7 +25,7 @@ const PAGES = [
   { path: '/', title: /Research, Data/, h1: 'Better insights. Smarter solutions.', form: false },
   { path: '/services', title: /^What we do/, h1: 'Our capabilities', form: true },
   { path: '/about', title: /^About us/, h1: 'Research, data and engineering', form: false },
-  { path: '/work', title: /^My work/, h1: 'Selected projects', form: false },
+  { path: '/work', title: /^Our work/, h1: 'Our work across sectors', form: false },
 ];
 
 for (const { path, title, h1, form } of PAGES) {
@@ -75,7 +75,7 @@ test('navigation moves between pages and marks the current one', async ({ page }
   await nav.getByRole('link', { name: 'About us' }).click();
   await expect(page).toHaveURL(/\/about$/);
   await expect(nav.getByRole('link', { name: 'About us' })).toHaveAttribute('aria-current', 'page');
-  await nav.getByRole('link', { name: 'My work' }).click();
+  await nav.getByRole('link', { name: 'Our work' }).click();
   await expect(page).toHaveURL(/\/work$/);
   await expect(page.locator('#work article')).toHaveCount(6);
   await page.getByRole('link', { name: 'Nouron AI home' }).click();
@@ -133,7 +133,7 @@ test('home page draws the moving wavy lines and the new logo', async ({ page }) 
   await expect.poll(() => logo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
 });
 
-test('My work lists the four capabilities', async ({ page }) => {
+test('Our work lists the four capabilities', async ({ page }) => {
   await page.goto('/work');
   for (const area of [
     'Impact evaluation',
@@ -144,6 +144,23 @@ test('My work lists the four capabilities', async ({ page }) => {
     await expect(page.locator('#work span').filter({ hasText: new RegExp(`^${area}$`) })).toBeVisible();
   }
   await expect(page.getByText('Digital governance', { exact: true })).toHaveCount(0);
+});
+
+test('Our work shows the five sectors and tags each project with its sectors', async ({ page }) => {
+  await page.goto('/work');
+  const sectors = page.locator('#sectors h3');
+  await expect(sectors).toHaveText([
+    'Agriculture & forestry',
+    'Governance',
+    'Energy & environment',
+    'Livelihood',
+    'Health & nutrition',
+  ]);
+  const projects = page.locator('#work article');
+  await expect(projects).toHaveCount(6);
+  for (const project of await projects.all()) {
+    await expect(project.locator('.sector-tags li').first()).toBeVisible();
+  }
 });
 
 test('unknown addresses show the not-found page', async ({ page }) => {
