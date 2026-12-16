@@ -280,6 +280,24 @@ test('clicking What we do opens the page, and the list also opens on hover', asy
   await expect(page.locator('#heroArt')).toHaveAttribute('data-scene', 'network');
 });
 
+test('capability cards grow on hover and say Learn more, with no lines', async ({ page }) => {
+  await page.goto('/services');
+  const cards = page.locator('.cap-card');
+  await expect(cards).toHaveCount(4);
+  await expect(cards.locator('svg')).toHaveCount(0);
+  for (const card of await cards.all()) await expect(card).toContainText('Learn more');
+  await expect(page.getByText('Choose a capability')).toHaveCount(0);
+  if (!test.info().project.name.includes('mobile')) {
+    const width = (card) => card.evaluate((el) => el.getBoundingClientRect().width);
+    const before = await width(cards.nth(1));
+    await cards.nth(1).hover();
+    await expect.poll(() => width(cards.nth(1))).toBeGreaterThan(before * 1.4);
+    expect(await width(cards.nth(0))).toBeLessThan(before);
+  }
+  await cards.nth(1).click();
+  await expect(page).toHaveURL(/#data-science-engineering$/);
+});
+
 test('About us shows the team names and Saurav Jha’s expertise', async ({ page }) => {
   await page.goto('/about');
   await expect(page.locator('#team h3')).toHaveText(['Saurav Jha', 'Neeraj Gautam', 'Team member 3']);

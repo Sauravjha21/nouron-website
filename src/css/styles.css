@@ -165,47 +165,47 @@ textarea[aria-invalid='true'] {
   color: #277a5e;
 }
 
-/* Tall coloured capability cards with drifting lines (home and What we do). */
+/*
+ * Tall coloured capability cards (home and What we do). The card under the
+ * pointer, or with keyboard focus, grows while the others shrink.
+ */
 .cap-card {
+  flex: 1 1 0;
+  min-width: 0;
   transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+    flex-grow 0.45s ease,
+    box-shadow 0.3s ease;
 }
 
-.cap-card:hover {
-  transform: translateY(-4px);
+.cap-cards:hover .cap-card,
+.cap-cards:focus-within .cap-card {
+  flex-grow: 0.8;
+}
+
+.cap-cards .cap-card:hover,
+.cap-cards .cap-card:focus-visible {
+  flex-grow: 2;
   box-shadow: 0 24px 48px rgba(22, 32, 63, 0.18) !important;
 }
 
-.cap-lines g {
-  animation: cap-drift 14s ease-in-out infinite alternate;
+.cap-card:hover .cap-more,
+.cap-card:focus-visible .cap-more {
+  text-decoration: underline;
 }
 
-.cap-card:nth-child(2) .cap-lines g {
-  animation-duration: 17s;
-  animation-direction: alternate-reverse;
-}
-
-.cap-card:nth-child(3) .cap-lines g {
-  animation-duration: 12s;
-}
-
-.cap-card:nth-child(4) .cap-lines g {
-  animation-duration: 19s;
-  animation-direction: alternate-reverse;
-}
-
-@keyframes cap-drift {
-  from {
-    transform: translate(0, 0);
+/* On narrow screens the cards stack and keep their size. */
+@media (max-width: 760px) {
+  .cap-cards {
+    flex-direction: column;
   }
-  to {
-    transform: translate(-30px, 14px);
+
+  .cap-card {
+    min-height: 220px !important;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cap-lines g {
-    animation: none;
+  .cap-card {
+    transition: none;
   }
 }
