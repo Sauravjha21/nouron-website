@@ -1,13 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  CLUSTER_COLOURS,
   SCENES,
+  clusterPoint,
   fadeLeft,
+  layerNodes,
   linksBetween,
   makeNodes,
   nodeAt,
-  ridge,
   startHeroArt,
-  strandY,
 } from '../../src/js/lib/hero-art.js';
 import { seededRandom } from '../../src/js/lib/waves.js';
 
@@ -66,23 +67,29 @@ describe('network scene helpers', () => {
   });
 });
 
-describe('braid and terrain helpers', () => {
-  it('keeps the three strands inside the canvas and apart in phase', () => {
-    for (let x = 0; x <= 1; x += 0.1) {
-      const ys = [0, 1, 2].map((s) => strandY(x, s, 2));
-      for (const y of ys) {
-        expect(y).toBeGreaterThan(0.3);
-        expect(y).toBeLessThan(0.8);
-      }
+describe('neural network and clusters helpers', () => {
+  it('lays the network out in columns on the right, inside the canvas', () => {
+    const layers = layerNodes([4, 6, 3]);
+    expect(layers.map((l) => l.length)).toEqual([4, 6, 3]);
+    expect(layers[0][0].x).toBeLessThan(layers[2][0].x);
+    for (const node of layers.flat()) {
+      expect(node.x).toBeGreaterThan(0.4);
+      expect(node.x).toBeLessThan(1);
+      expect(node.y).toBeGreaterThan(0);
+      expect(node.y).toBeLessThan(1);
     }
-    expect(strandY(0.5, 0, 1)).not.toBeCloseTo(strandY(0.5, 1, 1), 3);
   });
 
-  it('only raises the ground, never lowers it', () => {
-    for (let x = 0; x <= 1; x += 0.05) {
-      const bump = ridge(x, 3, 7);
-      expect(bump).toBeGreaterThanOrEqual(0);
-      expect(bump).toBeLessThan(0.15);
+  it('has one colour per sector', () => {
+    expect(CLUSTER_COLOURS).toHaveLength(5);
+  });
+
+  it('keeps each point near its group centre', () => {
+    const centre = { x: 0.6, y: 0.5 };
+    const point = { angle: 1, radius: 0.1, speed: 0.1 };
+    for (const t of [0, 5, 60]) {
+      const p = clusterPoint(centre, point, t, 2);
+      expect(Math.hypot((p.x - centre.x) * 2, p.y - centre.y)).toBeLessThanOrEqual(0.1 + 1e-9);
     }
   });
 });
@@ -110,7 +117,7 @@ describe('startHeroArt', () => {
     const ctx = fakeContext();
     const canvas = { clientWidth: 900, clientHeight: 400, getContext: () => ctx };
     const win = fakeWindow();
-    const { stop } = startHeroArt(canvas, 'braid', win);
+    const { stop } = startHeroArt(canvas, 'layers', win);
     expect(ctx.stroke).toHaveBeenCalled();
     expect(win.requestAnimationFrame).toHaveBeenCalledOnce();
     stop();

@@ -62,9 +62,19 @@ test('home page keeps the hero compact and links to the other pages', async ({ p
     expect(heroHeight).toBeLessThan(720);
   }
   await expect(page.locator('.cap-card')).toHaveCount(4);
+  // Cards run AI applications, Data science & engineering, Impact evaluation, Data & AI governance.
+  await expect(page.locator('.cap-card h3')).toHaveText([
+    'AI applications & intelligent systems',
+    'Data science & engineering',
+    'Impact evaluation',
+    'Data & AI governance',
+  ]);
+  for (const card of await page.locator('.cap-card').all()) {
+    await expect(card.locator('.cap-text')).not.toBeEmpty();
+  }
   await page.locator('.cap-card').first().click();
-  await expect(page).toHaveURL(/\/services#impact-evaluation$/);
-  await expect(page.locator('#impact-evaluation')).toBeInViewport();
+  await expect(page).toHaveURL(/\/services#ai-applications$/);
+  await expect(page.locator('#ai-applications')).toBeInViewport();
 });
 
 test('navigation moves between pages and marks the current one', async ({ page }) => {

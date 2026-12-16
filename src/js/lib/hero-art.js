@@ -4,10 +4,10 @@
  *
  * - `network` (What we do): a small network of nodes with signals travelling
  *   along its links, for data systems and intelligent tools.
- * - `braid` (About us): three strands that weave in and out of one another,
- *   for a team working together.
- * - `terrain` (Our work): stacked ridge lines over gently shifting ground, like
- *   fields and landscapes, for work across sectors.
+ * - `layers` (About us): the layers of a neural network, with activity
+ *   flowing from layer to layer, for a team whose skills connect.
+ * - `clusters` (Our work): points settling into five groups, as in a
+ *   clustering model, one group for each sector.
  *
  * Every scene sits mostly on the right and fades out to the left, so the hero
  * text stays easy to read.
@@ -88,32 +88,44 @@ export function linksBetween(nodes, maxDistance, aspect) {
 }
 
 /**
- * Height of the ground in the terrain scene.
+ * Node positions of the neural network scene: columns of nodes on the right.
  *
- * @param {number} x - Horizontal position from 0 to 1.
- * @param {number} row - Ridge line number, 0 at the back.
- * @param {number} t - Time in seconds.
- * @returns {number} Upward bump as a fraction of the height (0 to about 0.12).
+ * @param {number[]} sizes - Number of nodes in each layer, left to right.
+ * @returns {{ x: number, y: number }[][]} Positions as fractions, one array per layer.
  */
-export function ridge(x, row, t) {
-  const hills =
-    Math.sin(x * 7.5 + row * 0.55 + t * 0.12) * 0.5 +
-    Math.sin(x * 13 - row * 0.8 - t * 0.09) * 0.3 +
-    Math.sin(x * 3.2 + row * 0.25 + t * 0.05) * 0.6;
-  return Math.max(0, hills) * 0.07 * (0.4 + x);
+export function layerNodes(sizes) {
+  return sizes.map((size, layer) => {
+    const x = 0.5 + (layer / (sizes.length - 1)) * 0.44;
+    return Array.from({ length: size }, (_, i) => ({ x, y: 0.6 + (i - (size - 1) / 2) * 0.1 }));
+  });
 }
 
+/** Colours of the five clusters, one per sector. */
+export const CLUSTER_COLOURS = [
+  '125, 211, 252',
+  '244, 143, 177',
+  '181, 228, 216',
+  '232, 168, 106',
+  '196, 181, 253',
+];
+
 /**
- * Vertical position of one strand in the braid scene.
+ * Where a point of the clusters scene is: it circles its group's centre, and
+ * the group tightens and loosens slowly, like a model settling.
  *
- * @param {number} x - Horizontal position from 0 to 1.
- * @param {number} strand - 0, 1 or 2.
+ * @param {{ x: number, y: number }} centre - The group's centre, as fractions.
+ * @param {{ angle: number, radius: number, speed: number }} point - The point's own motion.
  * @param {number} t - Time in seconds.
- * @returns {number} Vertical position from 0 (top) to 1 (bottom).
+ * @param {number} aspect - Width divided by height.
+ * @returns {{ x: number, y: number }} Position as fractions.
  */
-export function strandY(x, strand, t) {
-  const phase = (strand * 2 * Math.PI) / 3;
-  return 0.55 + 0.17 * Math.sin(x * 9 - t * 0.35 + phase) * (0.35 + 0.65 * x);
+export function clusterPoint(centre, point, t, aspect) {
+  const spread = 0.75 + 0.25 * Math.sin(t * 0.4 + point.angle);
+  const angle = point.angle + t * point.speed;
+  return {
+    x: centre.x + (Math.cos(angle) * point.radius * spread) / aspect,
+    y: centre.y + Math.sin(angle) * point.radius * spread,
+  };
 }
 
 /** @type {Record<string, (random: () => number) => import('./canvas-loop.js').DrawFrame>} */
@@ -163,22 +175,46 @@ export const SCENES = {
     };
   },
 
-  braid() {
-    const colours = ['181, 228, 216', '232, 168, 106', '230, 184, 226'];
+  layers() {
+    const layers = layerNodes([4, 6, 6, 5, 3]);
     return (ctx, width, height, t) => {
-      const step = Math.max(5, width / 200);
-      for (let strand = 0; strand < 3; strand++) {
-        // A few faint echoes around each strand, then the strand itself.
-        for (let echo = -2; echo <= 2; echo++) {
-          ctx.strokeStyle = `rgba(${colours[strand]}, ${echo === 0 ? 0.9 : 0.18})`;
-          ctx.lineWidth = echo === 0 ? 1.8 : 1;
-          ctx.beginPath();
-          for (let px = 0; px <= width + step; px += step) {
-            const x = px / width;
-            const y = (strandY(x, strand, t) + echo * 0.012 * (0.3 + x)) * height;
-            if (px === 0) ctx.moveTo(px, y);
-            else ctx.lineTo(px, y);
+      ctx.lineWidth = 1;
+      // Links between neighbouring layers, brightening as activity passes.
+      for (let l = 0; l < layers.length - 1; l++) {
+        const wave = 0.5 + 0.5 * Math.sin(t * 1.2 - l * 1.1);
+        for (const [i, a] of layers[l].entries()) {
+          for (const [j, b] of layers[l + 1].entries()) {
+            const weight = 0.5 + 0.5 * Math.sin(i * 1.7 + j * 2.3 + l);
+            ctx.strokeStyle = `rgba(165, 180, 252, ${(0.1 + 0.35 * weight * wave).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(a.x * width, a.y * height);
+            ctx.lineTo(b.x * width, b.y * height);
+            ctx.stroke();
           }
+        }
+      }
+      // Signals travelling from layer to layer.
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.95)';
+      for (let l = 0; l < layers.length - 1; l++) {
+        const f = (t * 0.45 + l * 0.37) % 1;
+        for (let k = 0; k < 2; k++) {
+          const a = layers[l][(k * 3 + l) % layers[l].length];
+          const b = layers[l + 1][(k * 2 + l * 3) % layers[l + 1].length];
+          ctx.beginPath();
+          ctx.arc((a.x + (b.x - a.x) * f) * width, (a.y + (b.y - a.y) * f) * height, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // Nodes that light up as the activity reaches them.
+      for (const [l, layer] of layers.entries()) {
+        for (const [i, node] of layer.entries()) {
+          const glow = 0.5 + 0.5 * Math.sin(t * 1.2 - l * 1.1 + i * 0.6);
+          ctx.fillStyle = `rgba(23, 17, 66, 1)`;
+          ctx.strokeStyle = `rgba(181, 228, 216, ${(0.45 + 0.5 * glow).toFixed(2)})`;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(node.x * width, node.y * height, 5 + 1.5 * glow, 0, Math.PI * 2);
+          ctx.fill();
           ctx.stroke();
         }
       }
@@ -186,21 +222,41 @@ export const SCENES = {
     };
   },
 
-  terrain() {
-    const rows = 16;
+  clusters(random) {
+    const centres = [
+      { x: 0.66, y: 0.4 },
+      { x: 0.74, y: 0.74 },
+      { x: 0.83, y: 0.34 },
+      { x: 0.93, y: 0.64 },
+      { x: 0.6, y: 0.75 },
+    ];
+    const points = Array.from({ length: 150 }, (_, i) => ({
+      group: i % centres.length,
+      angle: random() * Math.PI * 2,
+      radius: 0.03 + random() * 0.12,
+      speed: (random() - 0.5) * 0.25,
+    }));
     return (ctx, width, height, t) => {
-      const step = Math.max(5, width / 220);
-      ctx.lineWidth = 1;
-      for (let row = 0; row < rows; row++) {
-        const base = 0.3 + (row / (rows - 1)) * 0.62;
-        ctx.strokeStyle = `rgba(181, 228, 216, ${(0.18 + (row / rows) * 0.5).toFixed(2)})`;
+      const aspect = width / height;
+      for (const point of points) {
+        const centre = centres[point.group];
+        const { x, y } = clusterPoint(centre, point, t, aspect);
+        ctx.strokeStyle = `rgba(${CLUSTER_COLOURS[point.group]}, 0.08)`;
+        ctx.lineWidth = 1;
         ctx.beginPath();
-        for (let px = 0; px <= width + step; px += step) {
-          const x = px / width;
-          const y = (base - ridge(x, row, t)) * height;
-          if (px === 0) ctx.moveTo(px, y);
-          else ctx.lineTo(px, y);
-        }
+        ctx.moveTo(centre.x * width, centre.y * height);
+        ctx.lineTo(x * width, y * height);
+        ctx.stroke();
+        ctx.fillStyle = `rgba(${CLUSTER_COLOURS[point.group]}, 0.85)`;
+        ctx.beginPath();
+        ctx.arc(x * width, y * height, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const [k, centre] of centres.entries()) {
+        ctx.strokeStyle = `rgba(${CLUSTER_COLOURS[k]}, 0.9)`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(centre.x * width, centre.y * height, 7 + 2 * Math.sin(t * 0.8 + k), 0, Math.PI * 2);
         ctx.stroke();
       }
       fadeLeft(ctx, width, height);
