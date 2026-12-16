@@ -156,12 +156,11 @@ test('Our work slides the sectors from right to left instead of listing capabili
   await expect.poll(x).toBeLessThan(start);
 });
 
-test('About us artwork reacts to a click', async ({ page }) => {
+test('About us artwork plays on its own, without hints or closing line', async ({ page }) => {
   await page.goto('/about');
   await expect(page.locator('#heroArt')).toHaveAttribute('data-scene', 'constellation');
-  await expect(page.getByText('Click anywhere in this space')).toBeVisible();
-  const box = await page.locator('#heroArt').boundingBox();
-  await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.6);
+  await expect(page.getByText('Click anywhere')).toHaveCount(0);
+  await expect(page.getByText('Let’s build solutions that make a difference.')).toHaveCount(0);
 });
 
 test('footer carries the new tagline', async ({ page }) => {

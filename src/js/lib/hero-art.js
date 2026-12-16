@@ -5,9 +5,9 @@
  * - `network` (What we do): a small network of nodes with signals travelling
  *   along its links, for data systems and intelligent tools.
  * - `constellation` (About us): glowing points drifting on blue that link up
- *   when they come close, like people and ideas connecting. It reacts to the
- *   visitor: points reach out to the pointer, and a click sends out a ripple
- *   that scatters nearby points, which fade away and slowly reappear elsewhere.
+ *   when they come close, like people and ideas connecting. Each point slowly
+ *   fades in, drifts for a while, fades away and reappears elsewhere. It does
+ *   not react to the visitor.
  * - `clusters` (Our work): points settling into five groups, as in a
  *   clustering model, one group for each sector.
  *
@@ -144,24 +144,19 @@ export function stepPoint(p, dt) {
 }
 
 /**
- * Pushes points away from a click, harder the closer they are.
+ * How visible a constellation point is during its life: it fades in slowly,
+ * stays, then fades out slowly.
  *
- * @param {{ x: number, y: number, vx: number, vy: number }[]} points - Changed in place.
- * @param {{ x: number, y: number }} at - The click, in fractions.
- * @param {number} aspect - Width divided by height.
- * @param {number} reach - Radius of the push, as a fraction of the width.
+ * @param {number} age - Seconds since the point appeared.
+ * @param {number} life - How long the point lives, in seconds.
+ * @param {number} fade - How long each fade takes, in seconds.
+ * @returns {number} Visibility from 0 to 1.
  */
-export function pushAway(points, at, aspect, reach) {
-  for (const p of points) {
-    const dx = p.x - at.x;
-    const dy = (p.y - at.y) / aspect;
-    const d = Math.hypot(dx, dy);
-    if (d > 0 && d < reach) {
-      const strength = 0.35 * (1 - d / reach);
-      p.vx += (dx / d) * strength;
-      p.vy += (dy / d) * strength * aspect;
-    }
-  }
+export function lifeVisibility(age, life, fade) {
+  if (age <= 0 || age >= life) return 0;
+  const v = Math.min(1, age / fade, (life - age) / fade);
+  // Ease in and out, so the change is hard to notice.
+  return v * v * (3 - 2 * v);
 }
 
 /** @type {Record<string, (random: () => number) => import('./canvas-loop.js').DrawFrame>} */
@@ -212,9 +207,9 @@ export const SCENES = {
   },
 
   constellation(random) {
-    const FADE_OUT = 2.5;
-    const FADE_IN = 2.5;
-    const newPoint = () => {
+    const FADE = 5;
+    /** @param {number} born - When the point appears, in seconds. */
+    const newPoint = (born) => {
       const angle = random() * Math.PI * 2;
       const speed = 0.006 + random() * 0.008;
       return {
@@ -223,40 +218,26 @@ export const SCENES = {
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         z: 0.4 + random() * 0.6,
-        /** @type {number | null} When it started fading out after a click. */
-        fadingSince: null,
-        /** @type {number | null} When it reappeared, to fade back in. */
-        bornAt: null,
+        born,
+        life: 14 + random() * 14,
       };
     };
-    const points = Array.from({ length: 70 }, newPoint);
-    /** @type {{ x: number, y: number } | null} */
-    let pointer = null;
-    /** @type {{ x: number, y: number, born: number }[]} */
-    const ripples = [];
+    // Start points at different moments of their lives so they never fade together.
+    const points = Array.from({ length: 70 }, () => {
+      const p = newPoint(0);
+      p.born = -random() * p.life;
+      return p;
+    });
     let last = 0;
-    let now = 0;
 
-    /** How visible a point is right now, from 0 to 1. @param {ReturnType<typeof newPoint>} p */
-    const visibility = (p) => {
-      if (p.fadingSince !== null) return Math.max(0, 1 - (now - p.fadingSince) / FADE_OUT);
-      if (p.bornAt !== null) return Math.min(1, (now - p.bornAt) / FADE_IN);
-      return 1;
-    };
-
-    /** @type {import('./canvas-loop.js').DrawFrame & { pointer?: object }} */
-    const draw = (ctx, width, height, t) => {
+    return (ctx, width, height, t) => {
       const dt = last ? Math.min(Math.max(t - last, 0), 0.1) : 0;
       last = t;
-      now = t;
       for (const [k, p] of points.entries()) {
         stepPoint(p, dt);
-        // A faded point comes back somewhere else, fading in gently.
-        if (p.fadingSince !== null && now - p.fadingSince >= FADE_OUT) {
-          points[k] = { ...newPoint(), bornAt: now };
-        }
+        if (t - p.born >= p.life) points[k] = newPoint(t);
       }
-      const seen = points.map(visibility);
+      const seen = points.map((p) => lifeVisibility(t - p.born, p.life, FADE));
       const linkDistance = Math.min(170, width * 0.14);
 
       ctx.lineWidth = 1;
@@ -274,16 +255,6 @@ export const SCENES = {
             ctx.stroke();
           }
         }
-        if (pointer) {
-          const d = Math.hypot((a.x - pointer.x) * width, (a.y - pointer.y) * height);
-          if (d < linkDistance * 1.3) {
-            ctx.strokeStyle = `rgba(181, 228, 216, ${((1 - d / (linkDistance * 1.3)) * 0.7 * seen[i]).toFixed(3)})`;
-            ctx.beginPath();
-            ctx.moveTo(a.x * width, a.y * height);
-            ctx.lineTo(pointer.x * width, pointer.y * height);
-            ctx.stroke();
-          }
-        }
       }
 
       for (const [i, p] of points.entries()) {
@@ -297,52 +268,8 @@ export const SCENES = {
         ctx.arc(p.x * width, p.y * height, r, 0, Math.PI * 2);
         ctx.fill();
       }
-
-      // Ripples from clicks.
-      for (let k = ripples.length - 1; k >= 0; k--) {
-        const age = t - ripples[k].born;
-        if (age > 1.6) {
-          ripples.splice(k, 1);
-          continue;
-        }
-        ctx.strokeStyle = `rgba(181, 228, 216, ${(0.6 * (1 - age / 1.6)).toFixed(3)})`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(ripples[k].x * width, ripples[k].y * height, 20 + age * 220, 0, Math.PI * 2);
-        ctx.stroke();
-      }
       fadeLeft(ctx, width, height, 0.3);
     };
-
-    draw.pointer = {
-      /** @param {{ x: number, y: number }} at */
-      move(at) {
-        pointer = at;
-      },
-      leave() {
-        pointer = null;
-      },
-      /** @param {{ x: number, y: number }} at @param {number} aspect */
-      click(at, aspect) {
-        const reach = 0.25;
-        pushAway(points, at, aspect, reach);
-        // Points near the click fade away slowly, clearing the space.
-        for (const p of points) {
-          const d = Math.hypot(p.x - at.x, (p.y - at.y) / aspect);
-          if (d < reach && p.fadingSince === null) p.fadingSince = now;
-        }
-        ripples.push({ ...at, born: now });
-      },
-      /** @returns {number} How many points are fading out, for tests. */
-      fading() {
-        return points.filter((p) => p.fadingSince !== null).length;
-      },
-      /** @returns {number} How many points there are, for tests. */
-      count() {
-        return points.length;
-      },
-    };
-    return draw;
   },
 
   clusters(random) {
@@ -393,42 +320,11 @@ export const SCENES = {
  * @param {HTMLCanvasElement} canvas - The canvas to draw on.
  * @param {string} scene - One of the keys of SCENES.
  * @param {Window} [win] - The window to use; defaults to the global one.
- * @returns {{ stop: () => void }} Stops the animation and removes any listeners.
+ * @returns {{ stop: () => void }} Stops the animation.
  * @throws {Error} When the scene name is unknown.
  */
 export function startHeroArt(canvas, scene, win = window) {
   const make = SCENES[scene];
   if (!make) throw new Error(`Unknown hero scene: ${scene}`);
-  const draw = make(seededRandom(1729));
-  const loop = animateCanvas(canvas, draw, {}, win);
-  const area = canvas.parentElement;
-  const handlers = draw.pointer;
-  if (!handlers || !area) return loop;
-
-  /** @param {MouseEvent} event @returns {{ x: number, y: number }} */
-  const where = (event) => {
-    const box = canvas.getBoundingClientRect();
-    return { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height };
-  };
-  /** @param {MouseEvent} event */
-  const onMove = (event) => handlers.move(where(event));
-  const onLeave = () => handlers.leave();
-  /** @param {MouseEvent} event */
-  const onClick = (event) => {
-    // Clicks on links and buttons keep their normal job.
-    if (event.target instanceof Element && event.target.closest('a, button, input, select, textarea')) return;
-    const box = canvas.getBoundingClientRect();
-    handlers.click(where(event), box.width / box.height || 1);
-  };
-  area.addEventListener('pointermove', onMove);
-  area.addEventListener('pointerleave', onLeave);
-  area.addEventListener('click', onClick);
-  return {
-    stop() {
-      loop.stop();
-      area.removeEventListener('pointermove', onMove);
-      area.removeEventListener('pointerleave', onLeave);
-      area.removeEventListener('click', onClick);
-    },
-  };
+  return animateCanvas(canvas, make(seededRandom(1729)), {}, win);
 }
