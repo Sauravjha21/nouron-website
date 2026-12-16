@@ -298,6 +298,37 @@ test('capability cards grow on hover and say Learn more, with no lines', async (
   await expect(page).toHaveURL(/#data-science-engineering$/);
 });
 
+test('capability cards start the same size, and the hovered one grows on the home page too', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const cards = page.locator('.cap-card');
+  const widths = () =>
+    cards.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width)));
+  const before = await widths();
+  expect(new Set(before).size).toBe(1);
+  if (!test.info().project.name.includes('mobile')) {
+    await cards.nth(2).hover();
+    await expect.poll(async () => (await widths())[2]).toBeGreaterThan(before[2] * 1.4);
+    const after = await widths();
+    expect(after[0]).toBeLessThan(before[0]);
+  }
+});
+
+test('pages load versioned CSS and JavaScript so browsers pick up changes', async ({ page, request }) => {
+  await page.goto('/');
+  await expect(page.locator('link[rel="stylesheet"]')).toHaveAttribute(
+    'href',
+    /^\/css\/styles\.css\?v=[0-9a-f]{10}$/,
+  );
+  await expect(page.locator('script[type="module"]')).toHaveAttribute(
+    'src',
+    /^\/js\/main\.js\?v=[0-9a-f]{10}$/,
+  );
+  const css = await request.get('/css/styles.css');
+  expect(css.headers()['cache-control']).toBe('no-cache');
+});
+
 test('About us shows the team names and Saurav Jha’s expertise', async ({ page }) => {
   await page.goto('/about');
   await expect(page.locator('#team h3')).toHaveText(['Saurav Jha', 'Neeraj Gautam', 'Team member 3']);

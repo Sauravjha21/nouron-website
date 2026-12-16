@@ -14,7 +14,8 @@
  * Usage: node scripts/build.mjs
  */
 
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -142,6 +143,47 @@ export function buildSitemap(siteUrl, paths = ['/'], now = new Date()) {
 }
 
 /**
+ * Short fingerprint of some file contents, used to bust browser caches.
+ *
+ * @param {(string | Buffer)[]} contents - The contents to fingerprint, in a stable order.
+ * @returns {string} The first 10 hex characters of their SHA-256 hash.
+ */
+export function fingerprint(contents) {
+  const hash = createHash('sha256');
+  for (const content of contents) hash.update(content);
+  return hash.digest('hex').slice(0, 10);
+}
+
+/**
+ * Adds a version to the stylesheet and script URLs, so that browsers fetch the
+ * new files after every change instead of using an old cached copy.
+ *
+ * @param {string} html - A built page.
+ * @param {{ css: string, js: string }} versions - Fingerprints of the CSS and the JavaScript.
+ * @returns {string} The page with versioned asset URLs.
+ */
+export function versionAssets(html, versions) {
+  return html
+    .replaceAll('href="/css/styles.css"', `href="/css/styles.css?v=${versions.css}"`)
+    .replaceAll('src="/js/main.js"', `src="/js/main.js?v=${versions.js}"`);
+}
+
+/**
+ * Reads every file in a folder tree, sorted by path.
+ *
+ * @param {string} dir - The folder.
+ * @returns {Promise<Buffer[]>} File contents.
+ */
+async function readTree(dir) {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true });
+  const files = entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.join(entry.parentPath, entry.name))
+    .sort();
+  return Promise.all(files.map((file) => readFile(file)));
+}
+
+/**
  * Runs the full build.
  *
  * @param {NodeJS.ProcessEnv} [env] - Environment to read settings from.
@@ -166,11 +208,17 @@ export async function build(env = process.env, { srcDir = SRC_DIR, distDir = DIS
     filter: (source) => source !== partialsDir && !source.startsWith(partialsDir + path.sep),
   });
 
+  const versions = {
+    css: fingerprint(await readTree(path.join(srcDir, 'css'))),
+    js: fingerprint(await readTree(path.join(srcDir, 'js'))),
+  };
+
   for (const page of PAGES) {
     const source = await readFile(path.join(srcDir, page.file), 'utf8');
     let html = await resolveIncludes(source, loadPartial);
     html = markCurrentNav(html, page.nav);
     html = injectAccessKey(html, key, { required: page.form });
+    html = versionAssets(html, versions);
     await writeFile(path.join(distDir, page.file), html);
   }
 

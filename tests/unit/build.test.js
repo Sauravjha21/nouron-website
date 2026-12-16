@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  fingerprint,
+  versionAssets,
   buildSitemap,
   injectAccessKey,
   isValidAccessKey,
@@ -109,5 +111,22 @@ describe('buildSitemap', () => {
 
   it('requires https', () => {
     expect(() => buildSitemap('http://nouron.ai')).toThrow(/https/);
+  });
+});
+
+describe('fingerprint and versionAssets', () => {
+  it('gives the same short fingerprint for the same contents, and a new one when they change', () => {
+    const a = fingerprint(['body {}', 'a {}']);
+    expect(a).toMatch(/^[0-9a-f]{10}$/);
+    expect(fingerprint(['body {}', 'a {}'])).toBe(a);
+    expect(fingerprint(['body { color: red }', 'a {}'])).not.toBe(a);
+  });
+
+  it('adds the versions to the stylesheet and script URLs', () => {
+    const html =
+      '<link rel="stylesheet" href="/css/styles.css"><script type="module" src="/js/main.js"></script>';
+    expect(versionAssets(html, { css: 'abc', js: 'def' })).toBe(
+      '<link rel="stylesheet" href="/css/styles.css?v=abc"><script type="module" src="/js/main.js?v=def"></script>',
+    );
   });
 });
