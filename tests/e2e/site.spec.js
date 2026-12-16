@@ -38,7 +38,7 @@ for (const { path, title, h1, form } of PAGES) {
     await expect(page.getByRole('navigation', { name: 'Main' })).toBeVisible();
     // The contact form is only on the Services page.
     await expect(page.locator('#contactForm')).toHaveCount(form ? 1 : 0);
-    await expect(page.locator('footer')).toContainText('India & Europe');
+    await expect(page.locator('footer')).not.toContainText('India & Europe');
     await expect(page.locator('footer')).not.toContainText(/GitHub|Google Scholar|Socials/);
     await expect(page.locator('footer')).not.toContainText('LinkedIn');
     await expect(page.locator('footer')).toBeVisible();
@@ -61,10 +61,8 @@ test('home page keeps the hero compact and links to the other pages', async ({ p
     const heroHeight = await page.locator('#top').evaluate((el) => el.getBoundingClientRect().height);
     expect(heroHeight).toBeLessThan(720);
   }
-  await page
-    .getByRole('link', { name: /Learn more/ })
-    .first()
-    .click();
+  await expect(page.locator('.cap-card')).toHaveCount(4);
+  await page.locator('.cap-card').first().click();
   await expect(page).toHaveURL(/\/services#impact-evaluation$/);
   await expect(page.locator('#impact-evaluation')).toBeInViewport();
 });
@@ -84,7 +82,7 @@ test('navigation moves between pages and marks the current one', async ({ page }
   await expect(home).toHaveAttribute('aria-current', 'page');
   const [homeBox, whatBox] = await Promise.all([
     home.boundingBox(),
-    nav.getByRole('button', { name: 'What we do' }).boundingBox(),
+    nav.getByRole('link', { name: 'What we do', exact: true }).boundingBox(),
   ]);
   expect(homeBox.x).toBeLessThan(whatBox.x);
 });
@@ -103,7 +101,7 @@ test('About us page shows three team cards', async ({ page }) => {
 
 test('About page shows the founder photo', async ({ page }) => {
   await page.goto('/about');
-  const photo = page.getByRole('img', { name: /Saurav of Nouron AI/ });
+  const photo = page.getByRole('img', { name: /Saurav Jha of Nouron AI/ });
   await expect(photo).toBeVisible();
   await expect.poll(() => photo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
   // LinkedIn sits just below the photo, with no visible "new tab" text.
@@ -206,7 +204,7 @@ test('self-hosted font and favicon load', async ({ page, request }) => {
 
 test('services menu opens, closes on Escape and on link use', async ({ page }) => {
   await page.goto('/');
-  const button = page.getByRole('button', { name: 'What we do' });
+  const button = page.getByRole('button', { name: 'Show the list of capabilities' });
   // The panel inside #svcMenu is absolutely positioned, so check that.
   const menu = page.locator('#svcMenu .drop');
   await button.click();
@@ -268,9 +266,33 @@ test.describe('contact form', () => {
   });
 });
 
+test('clicking What we do opens the page, and the list also opens on hover', async ({ page }) => {
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  const link = nav.getByRole('link', { name: 'What we do', exact: true });
+  if (!test.info().project.name.includes('mobile')) {
+    await link.hover();
+    await expect(page.locator('#svcMenu .drop')).toBeVisible();
+    await expect(page.locator('#svcMenu')).not.toContainText(/All capabilities|Popular/);
+  }
+  await link.click();
+  await expect(page).toHaveURL(/\/services$/);
+  await expect(page.locator('#heroArt')).toHaveAttribute('data-scene', 'network');
+});
+
+test('About us shows the team names and Saurav Jha’s expertise', async ({ page }) => {
+  await page.goto('/about');
+  await expect(page.locator('#team h3')).toHaveText(['Saurav Jha', 'Neeraj Gautam', 'Team member 3']);
+  await expect(page.locator('#team .expertise li')).toHaveText([
+    'Impact evaluation',
+    'Data & AI engineering',
+    'Governance',
+  ]);
+});
+
 test('has no detectable accessibility violations with the menu open', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'What we do' }).click();
+  await page.getByRole('button', { name: 'Show the list of capabilities' }).click();
   const results = await new AxeBuilder({ page }).include('#svcMenu').analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);
 });

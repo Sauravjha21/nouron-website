@@ -164,3 +164,48 @@ textarea[aria-invalid='true'] {
 .projects summary::marker {
   color: #277a5e;
 }
+
+/* Tall coloured capability cards with drifting lines (home and What we do). */
+.cap-card {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.cap-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 48px rgba(22, 32, 63, 0.18) !important;
+}
+
+.cap-lines g {
+  animation: cap-drift 14s ease-in-out infinite alternate;
+}
+
+.cap-card:nth-child(2) .cap-lines g {
+  animation-duration: 17s;
+  animation-direction: alternate-reverse;
+}
+
+.cap-card:nth-child(3) .cap-lines g {
+  animation-duration: 12s;
+}
+
+.cap-card:nth-child(4) .cap-lines g {
+  animation-duration: 19s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes cap-drift {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(-30px, 14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cap-lines g {
+    animation: none;
+  }
+}

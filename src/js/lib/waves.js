@@ -10,6 +10,8 @@
  * @module waves
  */
 
+import { animateCanvas } from './canvas-loop.js';
+
 /**
  * @typedef {object} WaveOptions
  * @property {number} [lines] - How many fitted curves to draw.
@@ -103,9 +105,8 @@ export function curveY(x, t, curve) {
 }
 
 /**
- * Starts the animation on a canvas. It pauses when the canvas is off screen or
- * the tab is hidden, and draws a single still frame for visitors who prefer
- * reduced motion.
+ * Starts the animation on a canvas (see animateCanvas for pausing and
+ * reduced-motion behaviour).
  *
  * @param {HTMLCanvasElement} canvas - The canvas to draw on; it fills its parent.
  * @param {WaveOptions} [options] - Look of the animation.
@@ -114,32 +115,12 @@ export function curveY(x, t, curve) {
  */
 export function startWaves(canvas, options = {}, win = window) {
   const { lines, points, speed } = { ...DEFAULTS, ...options };
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return { stop() {} };
-
   const random = seededRandom(1729);
   const curves = makeCurves(lines, random);
   const data = Array.from({ length: points }, () => ({ x: random(), noise: random() * 2 - 1 }));
-  const still = win.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-  let width = 0;
-  let height = 0;
-  let frame = 0;
-  let visible = true;
-  let start = 0;
-
-  const resize = () => {
-    const ratio = Math.min(win.devicePixelRatio || 1, 2);
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
-    canvas.width = Math.round(width * ratio);
-    canvas.height = Math.round(height * ratio);
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-  };
-
-  /** @param {number} t - Time in seconds. */
-  const draw = (t) => {
-    ctx.clearRect(0, 0, width, height);
+  /** @type {import('./canvas-loop.js').DrawFrame} */
+  const draw = (ctx, width, height, t) => {
     const gradient = ctx.createLinearGradient(0, 0, width, 0);
     // Faint on the left, behind the hero text, and full strength on the right.
     gradient.addColorStop(0, 'rgba(91, 123, 213, 0.08)');
@@ -183,54 +164,5 @@ export function startWaves(canvas, options = {}, win = window) {
     ctx.globalAlpha = 1;
   };
 
-  /** @param {number} now - Timestamp from requestAnimationFrame. */
-  const tick = (now) => {
-    if (!start) start = now;
-    // Starts where the still first frame left off, so there is no jump.
-    draw(4 + ((now - start) / 1000) * speed);
-    frame = win.requestAnimationFrame(tick);
-  };
-
-  const play = () => {
-    if (still || frame || !visible || win.document.hidden) return;
-    frame = win.requestAnimationFrame(tick);
-  };
-
-  const pause = () => {
-    if (frame) win.cancelAnimationFrame(frame);
-    frame = 0;
-  };
-
-  const onResize = () => {
-    resize();
-    if (still || !frame) draw(4);
-  };
-
-  const onVisibility = () => (win.document.hidden ? pause() : play());
-
-  resize();
-  draw(4);
-  win.addEventListener('resize', onResize);
-  win.document.addEventListener('visibilitychange', onVisibility);
-
-  /** @type {IntersectionObserver | undefined} */
-  let observer;
-  if ('IntersectionObserver' in win) {
-    observer = new win.IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible) play();
-      else pause();
-    });
-    observer.observe(canvas);
-  }
-  play();
-
-  return {
-    stop() {
-      pause();
-      observer?.disconnect();
-      win.removeEventListener('resize', onResize);
-      win.document.removeEventListener('visibilitychange', onVisibility);
-    },
-  };
+  return animateCanvas(canvas, draw, { speed }, win);
 }

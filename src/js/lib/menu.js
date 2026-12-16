@@ -20,9 +20,12 @@
  * @param {HTMLButtonElement} button - The button that controls the menu.
  * @param {HTMLElement} menu - The menu element, hidden with the `hidden` attribute.
  * @param {Document} [doc] - The document to listen on; defaults to the global one.
+ * @param {object} [options]
+ * @param {HTMLElement} [options.hoverArea] - When given, the menu also opens while the
+ *   pointer rests on this element (for mouse users) and closes when it leaves.
  * @returns {MenuController} Controls for the menu.
  */
-export function createMenu(button, menu, doc = document) {
+export function createMenu(button, menu, doc = document, { hoverArea } = {}) {
   const isOpen = () => !menu.hidden;
 
   const open = () => {
@@ -41,6 +44,10 @@ export function createMenu(button, menu, doc = document) {
   /** @param {MouseEvent} event */
   const onButtonClick = (event) => {
     event.stopPropagation();
+    // A mouse resting on the hover area has already opened the menu, so a click
+    // there should not immediately close it again.
+    const fromMouse = /** @type {PointerEvent} */ (event).pointerType === 'mouse';
+    if (hoverArea && fromMouse && isOpen()) return;
     toggle();
   };
 
@@ -59,7 +66,19 @@ export function createMenu(button, menu, doc = document) {
     if (event.target instanceof Element && event.target.closest('a')) close();
   };
 
+  /** @param {PointerEvent} event */
+  const onPointerEnter = (event) => {
+    if (event.pointerType === 'mouse') open();
+  };
+
+  /** @param {PointerEvent} event */
+  const onPointerLeave = (event) => {
+    if (event.pointerType === 'mouse') close();
+  };
+
   button.addEventListener('click', onButtonClick);
+  hoverArea?.addEventListener('pointerenter', onPointerEnter);
+  hoverArea?.addEventListener('pointerleave', onPointerLeave);
   menu.addEventListener('click', onMenuClick);
   doc.addEventListener('click', onDocumentClick);
   doc.addEventListener('keydown', onKeydown);
@@ -71,6 +90,8 @@ export function createMenu(button, menu, doc = document) {
     toggle,
     destroy() {
       button.removeEventListener('click', onButtonClick);
+      hoverArea?.removeEventListener('pointerenter', onPointerEnter);
+      hoverArea?.removeEventListener('pointerleave', onPointerLeave);
       menu.removeEventListener('click', onMenuClick);
       doc.removeEventListener('click', onDocumentClick);
       doc.removeEventListener('keydown', onKeydown);

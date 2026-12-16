@@ -5,13 +5,12 @@
 Nouron AI</a>
 <nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 16px">
 <a href="/" data-nav="home" style="padding: 10px 16px">Home</a>
-<div style="position: relative">
-<button type="button" id="svcBtn" data-nav="services" aria-expanded="false" aria-controls="svcMenu" style="background: rgba(255,255,255,0.08); border: 0; padding: 10px 16px; color: #FFFFFF; cursor: pointer; display: flex; align-items: center; gap: 6px">What we do<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"></path></svg></button>
+<div id="svcWrap" style="position: relative; display: flex; align-items: center">
+<a href="/services" data-nav="services" style="padding: 10px 6px 10px 16px">What we do</a>
+<button type="button" id="svcBtn" aria-expanded="false" aria-controls="svcMenu" aria-label="Show the list of capabilities" style="background: transparent; border: 0; padding: 10px 12px 10px 6px; color: #D7DAE8; cursor: pointer; display: flex; align-items: center"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"></path></svg></button>
 <div id="svcMenu" hidden>
-<div class="drop" style="position: absolute; top: 52px; left: 0; z-index: 10; width: 320px; max-width: 86vw; background: #FFFFFF; border-radius: 14px; box-shadow: 0 24px 60px rgba(10,14,40,0.25); padding: 28px; display: grid; grid-template-columns: 1fr; gap: 24px">
+<div class="drop" style="position: absolute; top: 100%; left: 0; z-index: 10; width: 320px; max-width: 86vw; background: #FFFFFF; border-radius: 14px; box-shadow: 0 24px 60px rgba(10,14,40,0.25); padding: 28px; display: grid; grid-template-columns: 1fr; gap: 24px">
 <div style="display: flex; flex-direction: column; gap: 12px">
-<p style="margin: 0 0 4px; font-size: 13px; font-weight: 600; color: #6B7385">Capabilities</p>
-<a href="/services" style="color: #16203F; font-weight: 600">All capabilities</a>
 <a href="/services#impact-evaluation">Impact evaluation</a>
 <a href="/services#data-science-engineering">Data science &amp; engineering</a>
 <a href="/services#data-ai-governance">Data &amp; AI governance</a>
