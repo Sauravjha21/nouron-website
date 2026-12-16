@@ -172,4 +172,17 @@ describe('startHeroArt', () => {
     const canvas = { clientWidth: 900, clientHeight: 400, getContext: () => ctx, parentElement: null };
     expect(() => startHeroArt(canvas, 'network', fakeWindow()).stop()).not.toThrow();
   });
+
+  it('fades clicked points away and brings them back elsewhere, keeping the count', () => {
+    const draw = SCENES.constellation(seededRandom(3));
+    const ctx = fakeContext();
+    draw(ctx, 1000, 500, 1);
+    const total = draw.pointer.count();
+    draw.pointer.click({ x: 0.5, y: 0.5 }, 2);
+    expect(draw.pointer.fading()).toBeGreaterThan(0);
+    // Step through the fade, a tenth of a second at a time.
+    for (let t = 1.1; t < 5; t += 0.1) draw(ctx, 1000, 500, t);
+    expect(draw.pointer.fading()).toBe(0);
+    expect(draw.pointer.count()).toBe(total);
+  });
 });

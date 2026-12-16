@@ -4,10 +4,10 @@
  *
  * - `network` (What we do): a small network of nodes with signals travelling
  *   along its links, for data systems and intelligent tools.
- * - `constellation` (About us): glowing points drifting in the dark that link
- *   up when they come close, like people and ideas connecting. It reacts to
- *   the visitor: points reach out to the pointer, and a click sends out a
- *   ripple and adds new points.
+ * - `constellation` (About us): glowing points drifting on blue that link up
+ *   when they come close, like people and ideas connecting. It reacts to the
+ *   visitor: points reach out to the pointer, and a click sends out a ripple
+ *   that scatters nearby points, which fade away and slowly reappear elsewhere.
  * - `clusters` (Our work): points settling into five groups, as in a
  *   clustering model, one group for each sector.
  *
@@ -212,13 +212,24 @@ export const SCENES = {
   },
 
   constellation(random) {
-    const MAX_POINTS = 110;
-    const newPoint = (x = random(), y = random(), burst = 0) => {
+    const FADE_OUT = 2.5;
+    const FADE_IN = 2.5;
+    const newPoint = () => {
       const angle = random() * Math.PI * 2;
-      const speed = 0.006 + random() * 0.008 + burst;
-      return { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, z: 0.4 + random() * 0.6 };
+      const speed = 0.006 + random() * 0.008;
+      return {
+        x: random(),
+        y: random(),
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        z: 0.4 + random() * 0.6,
+        /** @type {number | null} When it started fading out after a click. */
+        fadingSince: null,
+        /** @type {number | null} When it reappeared, to fade back in. */
+        bornAt: null,
+      };
     };
-    const points = Array.from({ length: 70 }, () => newPoint());
+    const points = Array.from({ length: 70 }, newPoint);
     /** @type {{ x: number, y: number } | null} */
     let pointer = null;
     /** @type {{ x: number, y: number, born: number }[]} */
@@ -226,12 +237,26 @@ export const SCENES = {
     let last = 0;
     let now = 0;
 
+    /** How visible a point is right now, from 0 to 1. @param {ReturnType<typeof newPoint>} p */
+    const visibility = (p) => {
+      if (p.fadingSince !== null) return Math.max(0, 1 - (now - p.fadingSince) / FADE_OUT);
+      if (p.bornAt !== null) return Math.min(1, (now - p.bornAt) / FADE_IN);
+      return 1;
+    };
+
     /** @type {import('./canvas-loop.js').DrawFrame & { pointer?: object }} */
     const draw = (ctx, width, height, t) => {
       const dt = last ? Math.min(Math.max(t - last, 0), 0.1) : 0;
       last = t;
       now = t;
-      for (const p of points) stepPoint(p, dt);
+      for (const [k, p] of points.entries()) {
+        stepPoint(p, dt);
+        // A faded point comes back somewhere else, fading in gently.
+        if (p.fadingSince !== null && now - p.fadingSince >= FADE_OUT) {
+          points[k] = { ...newPoint(), bornAt: now };
+        }
+      }
+      const seen = points.map(visibility);
       const linkDistance = Math.min(170, width * 0.14);
 
       ctx.lineWidth = 1;
@@ -241,7 +266,8 @@ export const SCENES = {
           const b = points[j];
           const d = Math.hypot((a.x - b.x) * width, (a.y - b.y) * height);
           if (d < linkDistance) {
-            ctx.strokeStyle = `rgba(243, 233, 210, ${((1 - d / linkDistance) * 0.45 * Math.min(a.z, b.z)).toFixed(3)})`;
+            const alpha = (1 - d / linkDistance) * 0.45 * Math.min(a.z, b.z) * Math.min(seen[i], seen[j]);
+            ctx.strokeStyle = `rgba(214, 232, 255, ${alpha.toFixed(3)})`;
             ctx.beginPath();
             ctx.moveTo(a.x * width, a.y * height);
             ctx.lineTo(b.x * width, b.y * height);
@@ -251,7 +277,7 @@ export const SCENES = {
         if (pointer) {
           const d = Math.hypot((a.x - pointer.x) * width, (a.y - pointer.y) * height);
           if (d < linkDistance * 1.3) {
-            ctx.strokeStyle = `rgba(181, 228, 216, ${((1 - d / (linkDistance * 1.3)) * 0.7).toFixed(3)})`;
+            ctx.strokeStyle = `rgba(181, 228, 216, ${((1 - d / (linkDistance * 1.3)) * 0.7 * seen[i]).toFixed(3)})`;
             ctx.beginPath();
             ctx.moveTo(a.x * width, a.y * height);
             ctx.lineTo(pointer.x * width, pointer.y * height);
@@ -260,13 +286,13 @@ export const SCENES = {
         }
       }
 
-      for (const p of points) {
+      for (const [i, p] of points.entries()) {
         const r = 1.4 + 2.2 * p.z;
-        ctx.fillStyle = `rgba(243, 233, 210, ${(0.12 * p.z).toFixed(3)})`;
+        ctx.fillStyle = `rgba(214, 232, 255, ${(0.14 * p.z * seen[i]).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(p.x * width, p.y * height, r * 3, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = `rgba(250, 244, 230, ${(0.55 + 0.45 * p.z).toFixed(3)})`;
+        ctx.fillStyle = `rgba(240, 247, 255, ${((0.55 + 0.45 * p.z) * seen[i]).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(p.x * width, p.y * height, r, 0, Math.PI * 2);
         ctx.fill();
@@ -298,11 +324,22 @@ export const SCENES = {
       },
       /** @param {{ x: number, y: number }} at @param {number} aspect */
       click(at, aspect) {
-        pushAway(points, at, aspect, 0.25);
+        const reach = 0.25;
+        pushAway(points, at, aspect, reach);
+        // Points near the click fade away slowly, clearing the space.
+        for (const p of points) {
+          const d = Math.hypot(p.x - at.x, (p.y - at.y) / aspect);
+          if (d < reach && p.fadingSince === null) p.fadingSince = now;
+        }
         ripples.push({ ...at, born: now });
-        for (let k = 0; k < 6; k++) points.push(newPoint(at.x, at.y, 0.05));
-        // Keep the number of points in check by retiring the oldest ones.
-        if (points.length > MAX_POINTS) points.splice(0, points.length - MAX_POINTS);
+      },
+      /** @returns {number} How many points are fading out, for tests. */
+      fading() {
+        return points.filter((p) => p.fadingSince !== null).length;
+      },
+      /** @returns {number} How many points there are, for tests. */
+      count() {
+        return points.length;
       },
     };
     return draw;
