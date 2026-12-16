@@ -209,3 +209,61 @@ textarea[aria-invalid='true'] {
     transition: none;
   }
 }
+
+/* Extra detail on the capability cards, shown on hover or keyboard focus. */
+.cap-extra {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    max-height 0.45s ease,
+    opacity 0.3s ease;
+}
+
+.cap-card:hover .cap-extra,
+.cap-card:focus-visible .cap-extra {
+  max-height: 16em;
+  opacity: 1;
+}
+
+@media (max-width: 760px), (hover: none) {
+  .cap-extra {
+    max-height: none;
+    opacity: 1;
+  }
+}
+
+/* Sectors sliding slowly from right to left on the Our work page. */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 40s linear infinite;
+}
+
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+.marquee ul {
+  display: flex;
+  gap: 72px;
+  margin: 0;
+  padding: 0 36px;
+  list-style: none;
+  white-space: nowrap;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}

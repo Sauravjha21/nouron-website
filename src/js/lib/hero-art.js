@@ -4,8 +4,10 @@
  *
  * - `network` (What we do): a small network of nodes with signals travelling
  *   along its links, for data systems and intelligent tools.
- * - `layers` (About us): the layers of a neural network, with activity
- *   flowing from layer to layer, for a team whose skills connect.
+ * - `constellation` (About us): glowing points drifting in the dark that link
+ *   up when they come close, like people and ideas connecting. It reacts to
+ *   the visitor: points reach out to the pointer, and a click sends out a
+ *   ripple and adds new points.
  * - `clusters` (Our work): points settling into five groups, as in a
  *   clustering model, one group for each sector.
  *
@@ -24,11 +26,12 @@ import { seededRandom } from './waves.js';
  * @param {CanvasRenderingContext2D} ctx - The context to fade.
  * @param {number} width - Canvas width.
  * @param {number} height - Canvas height.
+ * @param {number} [floor] - How much stays visible at the far left (0 to 1).
  */
-export function fadeLeft(ctx, width, height) {
+export function fadeLeft(ctx, width, height, floor = 0.06) {
   const mask = ctx.createLinearGradient(0, 0, width, 0);
-  mask.addColorStop(0, 'rgba(0, 0, 0, 0.06)');
-  mask.addColorStop(0.45, 'rgba(0, 0, 0, 0.45)');
+  mask.addColorStop(0, `rgba(0, 0, 0, ${floor})`);
+  mask.addColorStop(0.45, `rgba(0, 0, 0, ${Math.max(floor, 0.45)})`);
   mask.addColorStop(0.7, 'rgba(0, 0, 0, 1)');
   ctx.globalCompositeOperation = 'destination-in';
   ctx.fillStyle = mask;
@@ -87,19 +90,6 @@ export function linksBetween(nodes, maxDistance, aspect) {
   return links;
 }
 
-/**
- * Node positions of the neural network scene: columns of nodes on the right.
- *
- * @param {number[]} sizes - Number of nodes in each layer, left to right.
- * @returns {{ x: number, y: number }[][]} Positions as fractions, one array per layer.
- */
-export function layerNodes(sizes) {
-  return sizes.map((size, layer) => {
-    const x = 0.5 + (layer / (sizes.length - 1)) * 0.44;
-    return Array.from({ length: size }, (_, i) => ({ x, y: 0.6 + (i - (size - 1) / 2) * 0.1 }));
-  });
-}
-
 /** Colours of the five clusters, one per sector. */
 export const CLUSTER_COLOURS = [
   '125, 211, 252',
@@ -126,6 +116,52 @@ export function clusterPoint(centre, point, t, aspect) {
     x: centre.x + (Math.cos(angle) * point.radius * spread) / aspect,
     y: centre.y + Math.sin(angle) * point.radius * spread,
   };
+}
+
+/**
+ * Moves a point of the constellation one step: it drifts, slows down after a
+ * push, and wraps around the edges.
+ *
+ * @param {{ x: number, y: number, vx: number, vy: number }} p - The point, in fractions; changed in place.
+ * @param {number} dt - Seconds since the last step.
+ */
+export function stepPoint(p, dt) {
+  p.x += p.vx * dt;
+  p.y += p.vy * dt;
+  // Pushes from clicks fade away; the slow drift stays.
+  const damping = Math.exp(-dt * 1.5);
+  const drift = 0.012;
+  const speed = Math.hypot(p.vx, p.vy);
+  if (speed > drift) {
+    const target = drift + (speed - drift) * damping;
+    p.vx *= target / speed;
+    p.vy *= target / speed;
+  }
+  if (p.x < -0.05) p.x += 1.1;
+  if (p.x > 1.05) p.x -= 1.1;
+  if (p.y < -0.05) p.y += 1.1;
+  if (p.y > 1.05) p.y -= 1.1;
+}
+
+/**
+ * Pushes points away from a click, harder the closer they are.
+ *
+ * @param {{ x: number, y: number, vx: number, vy: number }[]} points - Changed in place.
+ * @param {{ x: number, y: number }} at - The click, in fractions.
+ * @param {number} aspect - Width divided by height.
+ * @param {number} reach - Radius of the push, as a fraction of the width.
+ */
+export function pushAway(points, at, aspect, reach) {
+  for (const p of points) {
+    const dx = p.x - at.x;
+    const dy = (p.y - at.y) / aspect;
+    const d = Math.hypot(dx, dy);
+    if (d > 0 && d < reach) {
+      const strength = 0.35 * (1 - d / reach);
+      p.vx += (dx / d) * strength;
+      p.vy += (dy / d) * strength * aspect;
+    }
+  }
 }
 
 /** @type {Record<string, (random: () => number) => import('./canvas-loop.js').DrawFrame>} */
@@ -175,51 +211,101 @@ export const SCENES = {
     };
   },
 
-  layers() {
-    const layers = layerNodes([4, 6, 6, 5, 3]);
-    return (ctx, width, height, t) => {
+  constellation(random) {
+    const MAX_POINTS = 110;
+    const newPoint = (x = random(), y = random(), burst = 0) => {
+      const angle = random() * Math.PI * 2;
+      const speed = 0.006 + random() * 0.008 + burst;
+      return { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, z: 0.4 + random() * 0.6 };
+    };
+    const points = Array.from({ length: 70 }, () => newPoint());
+    /** @type {{ x: number, y: number } | null} */
+    let pointer = null;
+    /** @type {{ x: number, y: number, born: number }[]} */
+    const ripples = [];
+    let last = 0;
+    let now = 0;
+
+    /** @type {import('./canvas-loop.js').DrawFrame & { pointer?: object }} */
+    const draw = (ctx, width, height, t) => {
+      const dt = last ? Math.min(Math.max(t - last, 0), 0.1) : 0;
+      last = t;
+      now = t;
+      for (const p of points) stepPoint(p, dt);
+      const linkDistance = Math.min(170, width * 0.14);
+
       ctx.lineWidth = 1;
-      // Links between neighbouring layers, brightening as activity passes.
-      for (let l = 0; l < layers.length - 1; l++) {
-        const wave = 0.5 + 0.5 * Math.sin(t * 1.2 - l * 1.1);
-        for (const [i, a] of layers[l].entries()) {
-          for (const [j, b] of layers[l + 1].entries()) {
-            const weight = 0.5 + 0.5 * Math.sin(i * 1.7 + j * 2.3 + l);
-            ctx.strokeStyle = `rgba(165, 180, 252, ${(0.1 + 0.35 * weight * wave).toFixed(3)})`;
+      for (let i = 0; i < points.length; i++) {
+        const a = points[i];
+        for (let j = i + 1; j < points.length; j++) {
+          const b = points[j];
+          const d = Math.hypot((a.x - b.x) * width, (a.y - b.y) * height);
+          if (d < linkDistance) {
+            ctx.strokeStyle = `rgba(243, 233, 210, ${((1 - d / linkDistance) * 0.45 * Math.min(a.z, b.z)).toFixed(3)})`;
             ctx.beginPath();
             ctx.moveTo(a.x * width, a.y * height);
             ctx.lineTo(b.x * width, b.y * height);
             ctx.stroke();
           }
         }
-      }
-      // Signals travelling from layer to layer.
-      ctx.fillStyle = 'rgba(125, 211, 252, 0.95)';
-      for (let l = 0; l < layers.length - 1; l++) {
-        const f = (t * 0.45 + l * 0.37) % 1;
-        for (let k = 0; k < 2; k++) {
-          const a = layers[l][(k * 3 + l) % layers[l].length];
-          const b = layers[l + 1][(k * 2 + l * 3) % layers[l + 1].length];
-          ctx.beginPath();
-          ctx.arc((a.x + (b.x - a.x) * f) * width, (a.y + (b.y - a.y) * f) * height, 2.2, 0, Math.PI * 2);
-          ctx.fill();
+        if (pointer) {
+          const d = Math.hypot((a.x - pointer.x) * width, (a.y - pointer.y) * height);
+          if (d < linkDistance * 1.3) {
+            ctx.strokeStyle = `rgba(181, 228, 216, ${((1 - d / (linkDistance * 1.3)) * 0.7).toFixed(3)})`;
+            ctx.beginPath();
+            ctx.moveTo(a.x * width, a.y * height);
+            ctx.lineTo(pointer.x * width, pointer.y * height);
+            ctx.stroke();
+          }
         }
       }
-      // Nodes that light up as the activity reaches them.
-      for (const [l, layer] of layers.entries()) {
-        for (const [i, node] of layer.entries()) {
-          const glow = 0.5 + 0.5 * Math.sin(t * 1.2 - l * 1.1 + i * 0.6);
-          ctx.fillStyle = `rgba(23, 17, 66, 1)`;
-          ctx.strokeStyle = `rgba(181, 228, 216, ${(0.45 + 0.5 * glow).toFixed(2)})`;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.arc(node.x * width, node.y * height, 5 + 1.5 * glow, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        }
+
+      for (const p of points) {
+        const r = 1.4 + 2.2 * p.z;
+        ctx.fillStyle = `rgba(243, 233, 210, ${(0.12 * p.z).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x * width, p.y * height, r * 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(250, 244, 230, ${(0.55 + 0.45 * p.z).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x * width, p.y * height, r, 0, Math.PI * 2);
+        ctx.fill();
       }
-      fadeLeft(ctx, width, height);
+
+      // Ripples from clicks.
+      for (let k = ripples.length - 1; k >= 0; k--) {
+        const age = t - ripples[k].born;
+        if (age > 1.6) {
+          ripples.splice(k, 1);
+          continue;
+        }
+        ctx.strokeStyle = `rgba(181, 228, 216, ${(0.6 * (1 - age / 1.6)).toFixed(3)})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(ripples[k].x * width, ripples[k].y * height, 20 + age * 220, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      fadeLeft(ctx, width, height, 0.3);
     };
+
+    draw.pointer = {
+      /** @param {{ x: number, y: number }} at */
+      move(at) {
+        pointer = at;
+      },
+      leave() {
+        pointer = null;
+      },
+      /** @param {{ x: number, y: number }} at @param {number} aspect */
+      click(at, aspect) {
+        pushAway(points, at, aspect, 0.25);
+        ripples.push({ ...at, born: now });
+        for (let k = 0; k < 6; k++) points.push(newPoint(at.x, at.y, 0.05));
+        // Keep the number of points in check by retiring the oldest ones.
+        if (points.length > MAX_POINTS) points.splice(0, points.length - MAX_POINTS);
+      },
+    };
+    return draw;
   },
 
   clusters(random) {
@@ -270,11 +356,42 @@ export const SCENES = {
  * @param {HTMLCanvasElement} canvas - The canvas to draw on.
  * @param {string} scene - One of the keys of SCENES.
  * @param {Window} [win] - The window to use; defaults to the global one.
- * @returns {{ stop: () => void }} Stops the animation.
+ * @returns {{ stop: () => void }} Stops the animation and removes any listeners.
  * @throws {Error} When the scene name is unknown.
  */
 export function startHeroArt(canvas, scene, win = window) {
   const make = SCENES[scene];
   if (!make) throw new Error(`Unknown hero scene: ${scene}`);
-  return animateCanvas(canvas, make(seededRandom(1729)), {}, win);
+  const draw = make(seededRandom(1729));
+  const loop = animateCanvas(canvas, draw, {}, win);
+  const area = canvas.parentElement;
+  const handlers = draw.pointer;
+  if (!handlers || !area) return loop;
+
+  /** @param {MouseEvent} event @returns {{ x: number, y: number }} */
+  const where = (event) => {
+    const box = canvas.getBoundingClientRect();
+    return { x: (event.clientX - box.left) / box.width, y: (event.clientY - box.top) / box.height };
+  };
+  /** @param {MouseEvent} event */
+  const onMove = (event) => handlers.move(where(event));
+  const onLeave = () => handlers.leave();
+  /** @param {MouseEvent} event */
+  const onClick = (event) => {
+    // Clicks on links and buttons keep their normal job.
+    if (event.target instanceof Element && event.target.closest('a, button, input, select, textarea')) return;
+    const box = canvas.getBoundingClientRect();
+    handlers.click(where(event), box.width / box.height || 1);
+  };
+  area.addEventListener('pointermove', onMove);
+  area.addEventListener('pointerleave', onLeave);
+  area.addEventListener('click', onClick);
+  return {
+    stop() {
+      loop.stop();
+      area.removeEventListener('pointermove', onMove);
+      area.removeEventListener('pointerleave', onLeave);
+      area.removeEventListener('click', onClick);
+    },
+  };
 }

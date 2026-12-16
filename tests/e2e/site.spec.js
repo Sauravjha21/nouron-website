@@ -140,17 +140,46 @@ test('home page draws the moving wavy lines and the new logo', async ({ page }) 
   await expect.poll(() => logo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
 });
 
-test('Our work lists the four capabilities', async ({ page }) => {
+test('Our work slides the sectors from right to left instead of listing capabilities', async ({ page }) => {
   await page.goto('/work');
-  for (const area of [
-    'Impact evaluation',
-    'Data science & engineering',
-    'Data & AI governance',
-    'AI applications & intelligent systems',
-  ]) {
-    await expect(page.locator('#work span').filter({ hasText: new RegExp(`^${area}$`) })).toBeVisible();
-  }
-  await expect(page.getByText('Digital governance', { exact: true })).toHaveCount(0);
+  const strip = page.locator('.marquee ul[aria-label="Sectors"] li');
+  await expect(strip).toHaveText([
+    'Agriculture & forestry',
+    'Energy & environment',
+    'Governance',
+    'Health & nutrition',
+    'Livelihood',
+  ]);
+  await expect(page.locator('.marquee')).not.toContainText('Impact evaluation');
+  const x = () => page.locator('.marquee-track').evaluate((el) => el.getBoundingClientRect().x);
+  const start = await x();
+  await expect.poll(x).toBeLessThan(start);
+});
+
+test('About us artwork reacts to a click', async ({ page }) => {
+  await page.goto('/about');
+  await expect(page.locator('#heroArt')).toHaveAttribute('data-scene', 'constellation');
+  await expect(page.getByText('Click anywhere in this space')).toBeVisible();
+  const box = await page.locator('#heroArt').boundingBox();
+  await page.mouse.click(box.x + box.width * 0.8, box.y + box.height * 0.6);
+});
+
+test('footer carries the new tagline', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('footer')).toContainText('Intelligent solutions, measurable impact.');
+});
+
+test('capability cards reveal more detail on hover', async ({ page }) => {
+  test.skip(
+    test.info().project.name.includes('mobile'),
+    'No hover on phones; the detail always shows there.',
+  );
+  await page.goto('/');
+  const card = page.locator('.cap-card').first();
+  const extra = card.locator('.cap-extra');
+  await expect.poll(() => extra.evaluate((el) => el.getBoundingClientRect().height)).toBeLessThan(2);
+  await card.hover();
+  await expect.poll(() => extra.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(80);
 });
 
 test('Our work shows the five sectors in alphabetical order', async ({ page }) => {

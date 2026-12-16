@@ -4,7 +4,8 @@ import {
   SCENES,
   clusterPoint,
   fadeLeft,
-  layerNodes,
+  pushAway,
+  stepPoint,
   linksBetween,
   makeNodes,
   nodeAt,
@@ -68,16 +69,27 @@ describe('network scene helpers', () => {
 });
 
 describe('neural network and clusters helpers', () => {
-  it('lays the network out in columns on the right, inside the canvas', () => {
-    const layers = layerNodes([4, 6, 3]);
-    expect(layers.map((l) => l.length)).toEqual([4, 6, 3]);
-    expect(layers[0][0].x).toBeLessThan(layers[2][0].x);
-    for (const node of layers.flat()) {
-      expect(node.x).toBeGreaterThan(0.4);
-      expect(node.x).toBeLessThan(1);
-      expect(node.y).toBeGreaterThan(0);
-      expect(node.y).toBeLessThan(1);
-    }
+  it('moves constellation points, lets pushes fade, and wraps at the edges', () => {
+    const p = { x: 0.5, y: 0.5, vx: 0.5, vy: 0, z: 1 };
+    stepPoint(p, 0.1);
+    expect(p.x).toBeCloseTo(0.55);
+    expect(p.vx).toBeLessThan(0.5);
+    for (let k = 0; k < 200; k++) stepPoint(p, 0.1);
+    expect(Math.hypot(p.vx, p.vy)).toBeCloseTo(0.012, 3);
+    expect(p.x).toBeGreaterThanOrEqual(-0.05);
+    expect(p.x).toBeLessThanOrEqual(1.05);
+    const edge = { x: -0.06, y: 1.06, vx: 0, vy: 0 };
+    stepPoint(edge, 0);
+    expect(edge.x).toBeCloseTo(1.04);
+    expect(edge.y).toBeCloseTo(-0.04);
+  });
+
+  it('pushes nearby points away from a click and leaves far ones alone', () => {
+    const near = { x: 0.55, y: 0.5, vx: 0, vy: 0 };
+    const far = { x: 0.95, y: 0.5, vx: 0, vy: 0 };
+    pushAway([near, far], { x: 0.5, y: 0.5 }, 2, 0.25);
+    expect(near.vx).toBeGreaterThan(0);
+    expect(far.vx).toBe(0);
   });
 
   it('has one colour per sector', () => {
@@ -117,7 +129,7 @@ describe('startHeroArt', () => {
     const ctx = fakeContext();
     const canvas = { clientWidth: 900, clientHeight: 400, getContext: () => ctx };
     const win = fakeWindow();
-    const { stop } = startHeroArt(canvas, 'layers', win);
+    const { stop } = startHeroArt(canvas, 'clusters', win);
     expect(ctx.stroke).toHaveBeenCalled();
     expect(win.requestAnimationFrame).toHaveBeenCalledOnce();
     stop();
@@ -125,5 +137,39 @@ describe('startHeroArt', () => {
 
   it('rejects an unknown scene', () => {
     expect(() => startHeroArt({}, 'nope', fakeWindow())).toThrow('Unknown hero scene: nope');
+  });
+
+  it('lets the constellation react to the pointer and to clicks', () => {
+    const ctx = fakeContext();
+    document.body.innerHTML = '<div id="hero"><canvas></canvas><a href="#">Link</a></div>';
+    const hero = document.getElementById('hero');
+    const canvas = hero.querySelector('canvas');
+    canvas.getContext = () => ctx;
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500 });
+    const win = fakeWindow();
+    const { stop } = startHeroArt(canvas, 'constellation', win);
+    const tick = win.requestAnimationFrame.mock.calls[0][0];
+    const strokesBefore = () => ctx.stroke.mock.calls.length;
+
+    hero.dispatchEvent(new MouseEvent('pointermove', { clientX: 600, clientY: 250 }));
+    hero.dispatchEvent(new MouseEvent('click', { clientX: 600, clientY: 250, bubbles: true }));
+    let before = strokesBefore();
+    tick(1000);
+    // The click adds a ripple, so this frame draws more than lines between points.
+    expect(ctx.stroke.mock.calls.length).toBeGreaterThan(before);
+
+    // Clicking a link does not count as playing with the artwork.
+    hero.querySelector('a').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    hero.dispatchEvent(new MouseEvent('pointerleave'));
+    before = strokesBefore();
+    tick(1100);
+    expect(ctx.stroke.mock.calls.length).toBeGreaterThan(before);
+    stop();
+  });
+
+  it('works without pointer handling for scenes that have none', () => {
+    const ctx = fakeContext();
+    const canvas = { clientWidth: 900, clientHeight: 400, getContext: () => ctx, parentElement: null };
+    expect(() => startHeroArt(canvas, 'network', fakeWindow()).stop()).not.toThrow();
   });
 });
