@@ -77,7 +77,6 @@ test('navigation moves between pages and marks the current one', async ({ page }
   await expect(nav.getByRole('link', { name: 'About us' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: 'Our work' }).click();
   await expect(page).toHaveURL(/\/work$/);
-  await expect(page.locator('#work article')).toHaveCount(6);
   await page.getByRole('link', { name: 'Nouron AI home' }).click();
   await expect(page).toHaveURL(/\/$/);
   // Home comes first in the menu, before What we do, and is marked on the home page.
@@ -146,21 +145,45 @@ test('Our work lists the four capabilities', async ({ page }) => {
   await expect(page.getByText('Digital governance', { exact: true })).toHaveCount(0);
 });
 
-test('Our work shows the five sectors and tags each project with its sectors', async ({ page }) => {
+test('Our work shows the five sectors in alphabetical order', async ({ page }) => {
   await page.goto('/work');
-  const sectors = page.locator('#sectors h3');
-  await expect(sectors).toHaveText([
+  await expect(page.locator('#sectors h3')).toHaveText([
     'Agriculture & forestry',
-    'Governance',
     'Energy & environment',
-    'Livelihood',
+    'Governance',
     'Health & nutrition',
+    'Livelihood',
   ]);
-  const projects = page.locator('#work article');
+  // Projects now live on the About us page, under Saurav's profile.
+  await expect(page.locator('#work article')).toHaveCount(0);
+});
+
+test('About us lists Saurav’s projects in a dropdown that opens on click', async ({ page }) => {
+  await page.goto('/about');
+  const dropdown = page.locator('#team details.projects');
+  const projects = dropdown.locator('li.project');
   await expect(projects).toHaveCount(6);
+  await expect(projects.first()).toBeHidden();
+  await dropdown.locator('summary').click();
+  await expect(projects.first()).toBeVisible();
   for (const project of await projects.all()) {
     await expect(project.locator('.sector-tags li').first()).toBeVisible();
   }
+});
+
+test('home page no longer has the experience strip or the projects box', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('Experience with')).toHaveCount(0);
+  await expect(page.getByText('See the projects behind')).toHaveCount(0);
+});
+
+test('contact form marks the required fields', async ({ page }) => {
+  await page.goto('/services#contact');
+  for (const field of ['Name', 'Email', 'Message']) {
+    await expect(page.getByRole('textbox', { name: field, exact: true })).toHaveAttribute('required', '');
+    await expect(page.locator('#contactForm label').filter({ hasText: field }).first()).toContainText('*');
+  }
+  await expect(page.getByText('Fields marked * are required.')).toBeVisible();
 });
 
 test('unknown addresses show the not-found page', async ({ page }) => {
