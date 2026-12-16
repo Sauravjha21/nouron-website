@@ -1,26 +1,28 @@
 <!-- Site header and main navigation. The build marks the current page with aria-current. -->
 <header class="nav" style="position: relative; z-index: 5; max-width: 1240px; margin: 0 auto; padding: 18px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
 <a href="/" aria-label="Nouron AI home" style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 21px; color: #FFFFFF; padding: 6px 0">
-<img src="/images/logo-on-dark.svg" width="52" height="52" alt="" style="display: block">
+<img src="/images/logo.png" width="60" height="46" alt="" style="display: block">
 Nouron AI</a>
 <nav aria-label="Main" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 16px">
+<a href="/" data-nav="home" style="padding: 10px 16px">Home</a>
 <div style="position: relative">
-<button type="button" id="svcBtn" data-nav="services" aria-expanded="false" aria-controls="svcMenu" style="background: rgba(255,255,255,0.08); border: 0; padding: 10px 16px; color: #FFFFFF; cursor: pointer; display: flex; align-items: center; gap: 6px">Services<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"></path></svg></button>
+<button type="button" id="svcBtn" data-nav="services" aria-expanded="false" aria-controls="svcMenu" style="background: rgba(255,255,255,0.08); border: 0; padding: 10px 16px; color: #FFFFFF; cursor: pointer; display: flex; align-items: center; gap: 6px">What we do<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"></path></svg></button>
 <div id="svcMenu" hidden>
-<div class="drop" style="position: absolute; top: 52px; left: 0; z-index: 10; width: 520px; max-width: 86vw; background: #FFFFFF; border-radius: 14px; box-shadow: 0 24px 60px rgba(10,14,40,0.25); padding: 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
+<div class="drop" style="position: absolute; top: 52px; left: 0; z-index: 10; width: 600px; max-width: 86vw; background: #FFFFFF; border-radius: 14px; box-shadow: 0 24px 60px rgba(10,14,40,0.25); padding: 28px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px">
 <div style="display: flex; flex-direction: column; gap: 12px">
-<p style="margin: 0 0 4px; font-size: 13px; font-weight: 600; color: #6B7385">Services</p>
-<a href="/services" style="color: #16203F; font-weight: 600">All services</a>
+<p style="margin: 0 0 4px; font-size: 13px; font-weight: 600; color: #6B7385">Capabilities</p>
+<a href="/services" style="color: #16203F; font-weight: 600">All capabilities</a>
 <a href="/services#impact-evaluation">Impact evaluation</a>
-<a href="/services#market-research">Market research</a>
-<a href="/services#ai-powered-products">AI-powered products</a>
+<a href="/services#data-science-engineering">Data science &amp; engineering</a>
+<a href="/services#data-ai-governance">Data &amp; AI governance</a>
+<a href="/services#ai-applications">AI applications &amp; intelligent systems</a>
 </div>
 <div style="display: flex; flex-direction: column; gap: 12px">
 <p style="margin: 0 0 4px; font-size: 13px; font-weight: 600; color: #6B7385">Popular</p>
 <a href="/services#impact-evaluation">Evaluation design</a>
-<a href="/services#impact-evaluation">Surveys &amp; fieldwork</a>
-<a href="/services#market-research">Marketing mix modeling</a>
-<a href="/services#ai-powered-products">AI fairness &amp; compliance audits</a>
+<a href="/services#data-science-engineering">Data pipelines</a>
+<a href="/services#data-ai-governance">AI fairness &amp; compliance audits</a>
+<a href="/services#ai-applications">AI agents &amp; decision support</a>
 </div>
 </div>
 </div>

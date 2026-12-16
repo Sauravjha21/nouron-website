@@ -1,6 +1,6 @@
 # Nouron AI website
 
-The website for Nouron AI: impact evaluation, market research and AI-powered products.
+The website for Nouron AI: impact evaluation, data science & engineering, data & AI governance, and AI applications & intelligent systems.
 
 It is a small static site (plain HTML, CSS and JavaScript) with four pages (Home, Services,
 About and My work) and no server or database.

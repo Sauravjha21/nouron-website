@@ -33,7 +33,7 @@ export const KEY_PLACEHOLDER = '__WEB3FORMS_ACCESS_KEY__';
 
 /** @type {readonly PageSpec[]} */
 export const PAGES = Object.freeze([
-  { file: 'index.html', urlPath: '/', nav: null, form: false },
+  { file: 'index.html', urlPath: '/', nav: 'home', form: false },
   // The contact form lives on the Services page only.
   { file: 'services.html', urlPath: '/services', nav: 'services', form: true },
   { file: 'about.html', urlPath: '/about', nav: 'about', form: false },

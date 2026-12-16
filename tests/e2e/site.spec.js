@@ -23,7 +23,7 @@ test.afterEach(async ({ page }) => {
 
 const PAGES = [
   { path: '/', title: /Research, Data/, h1: 'Better insights. Smarter solutions.', form: false },
-  { path: '/services', title: /^Services/, h1: 'What we can help you with', form: true },
+  { path: '/services', title: /^What we do/, h1: 'Our capabilities', form: true },
   { path: '/about', title: /^About us/, h1: 'Research, data and engineering', form: false },
   { path: '/work', title: /^My work/, h1: 'Selected projects', form: false },
 ];
@@ -80,6 +80,14 @@ test('navigation moves between pages and marks the current one', async ({ page }
   await expect(page.locator('#work article')).toHaveCount(6);
   await page.getByRole('link', { name: 'Nouron AI home' }).click();
   await expect(page).toHaveURL(/\/$/);
+  // Home comes first in the menu, before What we do, and is marked on the home page.
+  const home = nav.getByRole('link', { name: 'Home', exact: true });
+  await expect(home).toHaveAttribute('aria-current', 'page');
+  const [homeBox, whatBox] = await Promise.all([
+    home.boundingBox(),
+    nav.getByRole('button', { name: 'What we do' }).boundingBox(),
+  ]);
+  expect(homeBox.x).toBeLessThan(whatBox.x);
 });
 
 test('contact links on every page lead to the form on the Services page', async ({ page }) => {
@@ -96,7 +104,7 @@ test('About us page shows three team cards', async ({ page }) => {
 
 test('About page shows the founder photo', async ({ page }) => {
   await page.goto('/about');
-  const photo = page.getByRole('img', { name: /Saurav, founder of Nouron AI/ });
+  const photo = page.getByRole('img', { name: /Saurav of Nouron AI/ });
   await expect(photo).toBeVisible();
   await expect.poll(() => photo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
   // LinkedIn sits just below the photo, with no visible "new tab" text.
@@ -121,13 +129,18 @@ test('home page draws the moving wavy lines and the new logo', async ({ page }) 
     )
     .toBe(true);
   const logo = page.getByRole('link', { name: 'Nouron AI home' }).locator('img');
-  await expect(logo).toHaveAttribute('src', '/images/logo-on-dark.svg');
+  await expect(logo).toHaveAttribute('src', '/images/logo.png');
   await expect.poll(() => logo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
 });
 
-test('My work lists the three service areas', async ({ page }) => {
+test('My work lists the four capabilities', async ({ page }) => {
   await page.goto('/work');
-  for (const area of ['Impact evaluation', 'Market research', 'AI-powered digital solutions']) {
+  for (const area of [
+    'Impact evaluation',
+    'Data science & engineering',
+    'Data & AI governance',
+    'AI applications & intelligent systems',
+  ]) {
     await expect(page.locator('#work span').filter({ hasText: new RegExp(`^${area}$`) })).toBeVisible();
   }
   await expect(page.getByText('Digital governance', { exact: true })).toHaveCount(0);
@@ -153,7 +166,7 @@ test('self-hosted font and favicon load', async ({ page, request }) => {
 
 test('services menu opens, closes on Escape and on link use', async ({ page }) => {
   await page.goto('/');
-  const button = page.getByRole('button', { name: 'Services' });
+  const button = page.getByRole('button', { name: 'What we do' });
   // The panel inside #svcMenu is absolutely positioned, so check that.
   const menu = page.locator('#svcMenu .drop');
   await button.click();
@@ -163,8 +176,8 @@ test('services menu opens, closes on Escape and on link use', async ({ page }) =
   await expect(menu).toBeHidden();
   await expect(button).toBeFocused();
   await button.click();
-  await menu.getByRole('link', { name: 'Market research' }).click();
-  await expect(page).toHaveURL(/\/services#market-research$/);
+  await menu.getByRole('link', { name: 'Data & AI governance' }).click();
+  await expect(page).toHaveURL(/\/services#data-ai-governance$/);
   await expect(page.locator('#svcMenu .drop')).toBeHidden();
 });
 
@@ -198,7 +211,7 @@ test.describe('contact form', () => {
     await page.getByLabel('Name').fill('Ada');
     await page.getByLabel('Email').fill('ada@example.org');
     await page.getByLabel('Organization').fill('Analytical Engines');
-    await page.getByLabel('I’m interested in').selectOption('Market research');
+    await page.getByLabel('I’m interested in').selectOption('Data & AI governance');
     await page.getByLabel('Message').fill('We would like a survey.');
     await page.getByRole('button', { name: /Send message/ }).click();
     await expect(page.getByRole('heading', { name: 'Thanks, your message is on its way' })).toBeVisible();
@@ -207,7 +220,7 @@ test.describe('contact form', () => {
       name: 'Ada',
       email: 'ada@example.org',
       organization: 'Analytical Engines',
-      interest: 'Market research',
+      interest: 'Data & AI governance',
       message: 'We would like a survey.',
     });
     await page.getByRole('button', { name: 'Send another message' }).click();
@@ -217,7 +230,7 @@ test.describe('contact form', () => {
 
 test('has no detectable accessibility violations with the menu open', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Services' }).click();
+  await page.getByRole('button', { name: 'What we do' }).click();
   const results = await new AxeBuilder({ page }).include('#svcMenu').analyze();
   expect(results.violations.map((v) => v.id)).toEqual([]);
 });
