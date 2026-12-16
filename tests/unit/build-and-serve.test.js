@@ -104,7 +104,7 @@ describe('local server', () => {
   it('serves pages without the .html extension, like Cloudflare Pages', async () => {
     const res = await fetch(`${base}/about`);
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain('<title>About · Nouron AI</title>');
+    expect(await res.text()).toContain('<title>About us · Nouron AI</title>');
   });
 
   it('returns the 404 page for missing files', async () => {

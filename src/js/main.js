@@ -5,6 +5,7 @@
 
 import { createMenu } from './lib/menu.js';
 import { initContactForm } from './lib/contact-form.js';
+import { startWaves } from './lib/waves.js';
 
 /**
  * Looks up an element by id and fails loudly if the HTML changed.
@@ -31,3 +32,7 @@ if (document.getElementById('contactForm')) {
     resetButton: byId('resetBtn'),
   });
 }
+
+// Only the home page has the moving lines.
+const waves = document.getElementById('heroWaves');
+if (waves instanceof HTMLCanvasElement) startWaves(waves);

@@ -23,8 +23,8 @@ test.afterEach(async ({ page }) => {
 
 const PAGES = [
   { path: '/', title: /Research, Data/, h1: 'Better insights. Smarter solutions.', form: false },
-  { path: '/services', title: /^Services/, h1: 'What I can help you with', form: true },
-  { path: '/about', title: /^About/, h1: 'Hi, I’m Saurav', form: false },
+  { path: '/services', title: /^Services/, h1: 'What we can help you with', form: true },
+  { path: '/about', title: /^About us/, h1: 'Research, data and engineering', form: false },
   { path: '/work', title: /^My work/, h1: 'Selected projects', form: false },
 ];
 
@@ -72,9 +72,9 @@ test('home page keeps the hero compact and links to the other pages', async ({ p
 test('navigation moves between pages and marks the current one', async ({ page }) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: 'Main' });
-  await nav.getByRole('link', { name: 'About' }).click();
+  await nav.getByRole('link', { name: 'About us' }).click();
   await expect(page).toHaveURL(/\/about$/);
-  await expect(nav.getByRole('link', { name: 'About' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('link', { name: 'About us' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: 'My work' }).click();
   await expect(page).toHaveURL(/\/work$/);
   await expect(page.locator('#work article')).toHaveCount(6);
@@ -84,9 +84,14 @@ test('navigation moves between pages and marks the current one', async ({ page }
 
 test('contact links on every page lead to the form on the Services page', async ({ page }) => {
   await page.goto('/about');
-  await page.getByRole('link', { name: /Contact me/ }).click();
+  await page.getByRole('link', { name: /Contact us/ }).click();
   await expect(page).toHaveURL(/\/services#contact$/);
   await expect(page.locator('#contactForm')).toBeInViewport();
+});
+
+test('About us page shows three team cards', async ({ page }) => {
+  await page.goto('/about');
+  await expect(page.locator('#team article')).toHaveCount(3);
 });
 
 test('About page shows the founder photo', async ({ page }) => {
@@ -100,6 +105,24 @@ test('About page shows the founder photo', async ({ page }) => {
   await expect(linkedin).toHaveText('LinkedIn');
   const [photoBox, linkBox] = await Promise.all([photo.boundingBox(), linkedin.boundingBox()]);
   expect(linkBox.y).toBeGreaterThan(photoBox.y + photoBox.height);
+});
+
+test('home page draws the moving wavy lines and the new logo', async ({ page }) => {
+  await page.goto('/');
+  const canvas = page.locator('#heroWaves');
+  await expect(canvas).toBeVisible();
+  // Something has been drawn: at least one pixel is not transparent.
+  await expect
+    .poll(() =>
+      canvas.evaluate((c) => {
+        const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+        return data.some((value, i) => i % 4 === 3 && value > 0);
+      }),
+    )
+    .toBe(true);
+  const logo = page.getByRole('link', { name: 'Nouron AI home' }).locator('img');
+  await expect(logo).toHaveAttribute('src', '/images/logo-on-dark.svg');
+  await expect.poll(() => logo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
 });
 
 test('My work lists the three service areas', async ({ page }) => {
