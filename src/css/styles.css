@@ -144,3 +144,192 @@ button[aria-busy='true'] {
   border-color: #b5e4d8 !important;
   box-shadow: 0 12px 32px rgba(22, 32, 63, 0.08);
 }
+
+/* Team cards on the About us page. */
+.team-card {
+  transition: box-shadow 0.15s ease;
+}
+
+.team-card:hover {
+  box-shadow: 0 12px 32px rgba(22, 32, 63, 0.08);
+}
+
+/* Fields that failed validation in the contact form. */
+input[aria-invalid='true'],
+textarea[aria-invalid='true'] {
+  border-color: #b3261e !important;
+}
+
+/* Saurav's projects, opened from the About us page. */
+.projects summary::marker {
+  color: #277a5e;
+}
+
+/*
+ * Capability cards (partials/capability-cards.html), on the home page and at
+ * the top of What we do. The card under the pointer, or with keyboard focus,
+ * grows while the others shrink, and reveals a longer description.
+ */
+.cap-cards {
+  display: flex;
+  gap: 20px;
+}
+
+.cap-card {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 30px 28px;
+  border-radius: 20px;
+  text-decoration: none;
+  box-shadow: 0 18px 40px rgba(22, 32, 63, 0.1);
+  transition:
+    flex-grow 0.45s ease,
+    box-shadow 0.3s ease;
+}
+
+.cap-card--navy {
+  background: #131f3f;
+  --cap-ink: #fff;
+  --cap-soft: #b4bad6;
+}
+
+.cap-card--mint {
+  background: #bfe5dc;
+  --cap-ink: #16203f;
+  --cap-soft: #2f4a44;
+}
+
+.cap-card--lavender {
+  background: #a1aadf;
+  --cap-ink: #16203f;
+  --cap-soft: #2a3160;
+}
+
+.cap-card,
+.cap-card:hover,
+.cap-title,
+.cap-more {
+  color: var(--cap-ink);
+}
+
+.cap-title {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.cap-text,
+.cap-extra {
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--cap-soft);
+}
+
+.cap-more {
+  margin-top: auto;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Smaller cards on the What we do page. */
+.cap-compact .cap-card {
+  min-height: 290px;
+  padding: 26px 24px;
+}
+
+.cap-cards:hover .cap-card,
+.cap-cards:focus-within .cap-card {
+  flex-grow: 0.8;
+}
+
+.cap-cards .cap-card:hover,
+.cap-cards .cap-card:focus-visible {
+  flex-grow: 2;
+  box-shadow: 0 24px 48px rgba(22, 32, 63, 0.18);
+}
+
+.cap-card:hover .cap-more,
+.cap-card:focus-visible .cap-more {
+  text-decoration: underline;
+}
+
+.cap-extra {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    max-height 0.45s ease,
+    opacity 0.3s ease;
+}
+
+.cap-card:hover .cap-extra,
+.cap-card:focus-visible .cap-extra {
+  max-height: 16em;
+  opacity: 1;
+}
+
+/* On phones and narrow screens the cards stack and always show the detail. */
+@media (max-width: 760px), (hover: none) {
+  .cap-extra {
+    max-height: none;
+    opacity: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .cap-cards {
+    flex-direction: column;
+  }
+
+  .cap-card,
+  .cap-compact .cap-card {
+    min-height: 220px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cap-card {
+    transition: none;
+  }
+}
+
+/* Sectors sliding slowly from right to left on the Our work page. */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 40s linear infinite;
+}
+
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+.marquee ul {
+  display: flex;
+  gap: 72px;
+  margin: 0;
+  padding: 0 36px;
+  list-style: none;
+  white-space: nowrap;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}

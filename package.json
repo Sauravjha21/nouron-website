@@ -2,7 +2,7 @@
   "name": "nouron-website",
   "version": "1.0.0",
   "private": true,
-  "description": "Website for Nouron AI: impact evaluation, market research and AI-powered products.",
+  "description": "Website for Nouron AI: impact evaluation, data science & engineering, data & AI governance, and AI applications & intelligent systems.",
   "type": "module",
   "engines": {
     "node": ">=22"

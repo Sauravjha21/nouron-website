@@ -69,4 +69,35 @@ describe('createMenu', () => {
     button.click();
     expect(menu.hidden).toBe(true);
   });
+
+  it('opens while a mouse rests on the hover area and closes when it leaves', () => {
+    controller.destroy();
+    document.body.insertAdjacentHTML('beforeend', '<div id="area"></div>');
+    const area = document.getElementById('area');
+    controller = createMenu(button, menu, document, { hoverArea: area });
+    const pointer = (type, pointerType) => {
+      const event = new Event(type);
+      Object.defineProperty(event, 'pointerType', { value: pointerType });
+      area.dispatchEvent(event);
+    };
+    pointer('pointerenter', 'touch');
+    expect(controller.isOpen()).toBe(false);
+    pointer('pointerenter', 'mouse');
+    expect(controller.isOpen()).toBe(true);
+    pointer('pointerleave', 'mouse');
+    expect(controller.isOpen()).toBe(false);
+    controller.destroy();
+    pointer('pointerenter', 'mouse');
+    expect(controller.isOpen()).toBe(false);
+  });
+
+  it('keeps a hover-opened menu open when the mouse then clicks the button', () => {
+    controller.destroy();
+    controller = createMenu(button, menu, document, { hoverArea: button });
+    controller.open();
+    const click = new MouseEvent('click', { bubbles: true });
+    Object.defineProperty(click, 'pointerType', { value: 'mouse' });
+    button.dispatchEvent(click);
+    expect(controller.isOpen()).toBe(true);
+  });
 });
