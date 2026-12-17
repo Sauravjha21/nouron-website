@@ -247,16 +247,36 @@ test.describe('About us', () => {
     );
   });
 
-  test('Saurav’s card has LinkedIn below the photo, then expertise', async ({ page }) => {
+  const PROFILES = [
+    { name: 'Saurav Jha', linkedin: 'https://www.linkedin.com/in/saurav-jha-5b7420136/' },
+    { name: 'Neeraj Gautam', linkedin: 'https://www.linkedin.com/in/neeraj-gautamzeer/' },
+  ];
+
+  for (const [index, { name, linkedin }] of PROFILES.entries()) {
+    test(`${name}’s LinkedIn sits right where the bio ends`, async ({ page }) => {
+      await page.goto('/about');
+      const card = page.locator('#team article').nth(index);
+      const link = card.getByRole('link', { name: `${name} on LinkedIn (opens in a new tab)` });
+      await expect(link).toHaveAttribute('href', linkedin);
+      await expect(link).toHaveText('LinkedIn');
+      const bioBottom = await card
+        .locator('p')
+        .evaluateAll((ps) =>
+          Math.max(
+            ...ps
+              .filter((p) => !p.closest('.expertise, details'))
+              .map((p) => p.getBoundingClientRect().bottom),
+          ),
+        );
+      const linkTop = (await link.boundingBox()).y;
+      expect(linkTop - bioBottom).toBeGreaterThan(0);
+      expect(linkTop - bioBottom).toBeLessThan(24);
+    });
+  }
+
+  test('Saurav’s expertise is listed', async ({ page }) => {
     await page.goto('/about');
-    const card = page.locator('#team article').first();
-    const photo = card.getByRole('img');
-    const linkedin = card.getByRole('link', { name: /LinkedIn/ });
-    await expect(linkedin).toHaveAttribute('href', 'https://www.linkedin.com/in/saurav-jha-5b7420136/');
-    await expect(linkedin).toHaveText('LinkedIn');
-    const [photoBox, linkBox] = await Promise.all([photo.boundingBox(), linkedin.boundingBox()]);
-    expect(linkBox.y).toBeGreaterThan(photoBox.y + photoBox.height);
-    await expect(card.locator('.expertise li')).toHaveText([
+    await expect(page.locator('#team article').first().locator('.expertise li')).toHaveText([
       'Impact evaluation',
       'Data & AI engineering',
       'Governance',
