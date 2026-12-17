@@ -104,9 +104,9 @@ test('contact links on every page lead to the form on the Services page', async 
   await expect(page.locator('#contactForm')).toBeInViewport();
 });
 
-test('About us page shows three team cards', async ({ page }) => {
+test('About us page shows two team cards', async ({ page }) => {
   await page.goto('/about');
-  await expect(page.locator('#team article')).toHaveCount(3);
+  await expect(page.locator('#team article')).toHaveCount(2);
 });
 
 test('About page shows the founder photo', async ({ page }) => {
@@ -369,7 +369,7 @@ test('pages load versioned CSS and JavaScript so browsers pick up changes', asyn
 
 test('About us shows the team names and Saurav Jha’s expertise', async ({ page }) => {
   await page.goto('/about');
-  await expect(page.locator('#team h3')).toHaveText(['Saurav Jha', 'Neeraj Gautam', 'Team member 3']);
+  await expect(page.locator('#team h3')).toHaveText(['Saurav Jha', 'Neeraj Gautam']);
   await expect(page.locator('#team article').first().locator('.expertise li')).toHaveText([
     'Impact evaluation',
     'Data & AI engineering',
@@ -397,4 +397,9 @@ test('sends the security headers', async ({ request }) => {
   expect(headers['content-security-policy']).toContain("default-src 'self'");
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+});
+
+test('home hero has no breadcrumb line above the headline', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#top')).not.toContainText('Research, Data & AI Consultancy');
 });
