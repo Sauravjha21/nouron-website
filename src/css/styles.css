@@ -166,15 +166,81 @@ textarea[aria-invalid='true'] {
 }
 
 /*
- * Tall coloured capability cards (home and What we do). The card under the
- * pointer, or with keyboard focus, grows while the others shrink.
+ * Capability cards (partials/capability-cards.html), on the home page and at
+ * the top of What we do. The card under the pointer, or with keyboard focus,
+ * grows while the others shrink, and reveals a longer description.
  */
+.cap-cards {
+  display: flex;
+  gap: 20px;
+}
+
 .cap-card {
   flex: 1 1 0;
   min-width: 0;
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 30px 28px;
+  border-radius: 20px;
+  text-decoration: none;
+  box-shadow: 0 18px 40px rgba(22, 32, 63, 0.1);
   transition:
     flex-grow 0.45s ease,
     box-shadow 0.3s ease;
+}
+
+.cap-card--navy {
+  background: #131f3f;
+  --cap-ink: #fff;
+  --cap-soft: #b4bad6;
+}
+
+.cap-card--mint {
+  background: #bfe5dc;
+  --cap-ink: #16203f;
+  --cap-soft: #2f4a44;
+}
+
+.cap-card--lavender {
+  background: #a1aadf;
+  --cap-ink: #16203f;
+  --cap-soft: #2a3160;
+}
+
+.cap-card,
+.cap-card:hover,
+.cap-title,
+.cap-more {
+  color: var(--cap-ink);
+}
+
+.cap-title {
+  margin: 0;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.cap-text,
+.cap-extra {
+  font-size: 15.5px;
+  line-height: 1.55;
+  color: var(--cap-soft);
+}
+
+.cap-more {
+  margin-top: auto;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Smaller cards on the What we do page. */
+.cap-compact .cap-card {
+  min-height: 290px;
+  padding: 26px 24px;
 }
 
 .cap-cards:hover .cap-card,
@@ -185,7 +251,7 @@ textarea[aria-invalid='true'] {
 .cap-cards .cap-card:hover,
 .cap-cards .cap-card:focus-visible {
   flex-grow: 2;
-  box-shadow: 0 24px 48px rgba(22, 32, 63, 0.18) !important;
+  box-shadow: 0 24px 48px rgba(22, 32, 63, 0.18);
 }
 
 .cap-card:hover .cap-more,
@@ -193,24 +259,6 @@ textarea[aria-invalid='true'] {
   text-decoration: underline;
 }
 
-/* On narrow screens the cards stack and keep their size. */
-@media (max-width: 760px) {
-  .cap-cards {
-    flex-direction: column;
-  }
-
-  .cap-card {
-    min-height: 220px !important;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cap-card {
-    transition: none;
-  }
-}
-
-/* Extra detail on the capability cards, shown on hover or keyboard focus. */
 .cap-extra {
   max-height: 0;
   opacity: 0;
@@ -226,10 +274,28 @@ textarea[aria-invalid='true'] {
   opacity: 1;
 }
 
+/* On phones and narrow screens the cards stack and always show the detail. */
 @media (max-width: 760px), (hover: none) {
   .cap-extra {
     max-height: none;
     opacity: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .cap-cards {
+    flex-direction: column;
+  }
+
+  .cap-card,
+  .cap-compact .cap-card {
+    min-height: 220px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cap-card {
+    transition: none;
   }
 }
 
