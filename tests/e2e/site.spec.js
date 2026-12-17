@@ -370,11 +370,18 @@ test('pages load versioned CSS and JavaScript so browsers pick up changes', asyn
 test('About us shows the team names and Saurav Jha’s expertise', async ({ page }) => {
   await page.goto('/about');
   await expect(page.locator('#team h3')).toHaveText(['Saurav Jha', 'Neeraj Gautam', 'Team member 3']);
-  await expect(page.locator('#team .expertise li')).toHaveText([
+  await expect(page.locator('#team article').first().locator('.expertise li')).toHaveText([
     'Impact evaluation',
     'Data & AI engineering',
     'Governance',
   ]);
+  const neeraj = page.locator('#team article').nth(1);
+  await expect(neeraj).toContainText(
+    'climate finance, agri-tech, economic assessments and landscape restoration',
+  );
+  const photo = neeraj.getByRole('img', { name: /Neeraj Gautam of Nouron AI/ });
+  await photo.scrollIntoViewIfNeeded();
+  await expect.poll(() => photo.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
 });
 
 test('has no detectable accessibility violations with the menu open', async ({ page }) => {
