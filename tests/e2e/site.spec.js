@@ -233,11 +233,11 @@ test.describe('About us', () => {
     await expect(page.getByText('The people behind Nouron AI')).toHaveCount(0);
   });
 
-  test('shows Saurav Jha, Neeraj Gautam and Sandeep with photos', async ({ page }) => {
+  test('shows Saurav Jha, Neeraj Gautam and Sandeep Machani with photos', async ({ page }) => {
     await page.goto('/about');
     await expect(page.locator('#team article')).toHaveCount(3);
-    await expect(page.locator('#team h3')).toHaveText(['Saurav Jha', 'Neeraj Gautam', 'Sandeep']);
-    for (const name of ['Saurav Jha', 'Neeraj Gautam', 'Sandeep']) {
+    await expect(page.locator('#team h3')).toHaveText(['Saurav Jha', 'Neeraj Gautam', 'Sandeep Machani']);
+    for (const name of ['Saurav Jha', 'Neeraj Gautam', 'Sandeep Machani']) {
       const photo = page.getByRole('img', { name: new RegExp(`${name} of Nouron AI`) });
       await photo.scrollIntoViewIfNeeded();
       await expectLoaded(photo);
