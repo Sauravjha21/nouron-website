@@ -233,17 +233,20 @@ test.describe('About us', () => {
     await expect(page.getByText('The people behind Nouron AI')).toHaveCount(0);
   });
 
-  test('shows Saurav Jha and Neeraj Gautam with photos', async ({ page }) => {
+  test('shows Saurav Jha, Neeraj Gautam and Sandeep with photos', async ({ page }) => {
     await page.goto('/about');
-    await expect(page.locator('#team article')).toHaveCount(2);
-    await expect(page.locator('#team h3')).toHaveText(['Saurav Jha', 'Neeraj Gautam']);
-    for (const name of ['Saurav Jha', 'Neeraj Gautam']) {
+    await expect(page.locator('#team article')).toHaveCount(3);
+    await expect(page.locator('#team h3')).toHaveText(['Saurav Jha', 'Neeraj Gautam', 'Sandeep']);
+    for (const name of ['Saurav Jha', 'Neeraj Gautam', 'Sandeep']) {
       const photo = page.getByRole('img', { name: new RegExp(`${name} of Nouron AI`) });
       await photo.scrollIntoViewIfNeeded();
       await expectLoaded(photo);
     }
     await expect(page.locator('#team article').nth(1)).toContainText(
       'climate finance, agri-tech, economic assessments and landscape restoration',
+    );
+    await expect(page.locator('#team article').nth(2)).toContainText(
+      'data-driven methods for battery prognostics',
     );
   });
 
